@@ -1,23 +1,37 @@
 import os
 import json
+import logging
 import httpx
 from fastapi import FastAPI, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from dotenv import load_dotenv
-from openai import OpenAI
-from supabase import create_client, Client
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
 # ── Clients ──────────────────────────────────────────────────────────────────
 
-openai_client = OpenAI(api_key=os.getenv("OPENAI_KEY"))
+try:
+    from openai import OpenAI
+    openai_client = OpenAI(api_key=os.getenv("OPENAI_KEY"))
+    logger.info("OpenAI client initialized successfully")
+except Exception as e:
+    logger.error(f"Failed to initialize OpenAI client: {e}")
+    raise
 
-supabase: Client = create_client(
-    os.getenv("SUPABASE_URL"),
-    os.getenv("SUPABASE_KEY"),
-)
+try:
+    from supabase import create_client, Client
+    supabase: Client = create_client(
+        os.getenv("SUPABASE_URL"),
+        os.getenv("SUPABASE_KEY"),
+    )
+    logger.info("Supabase client initialized successfully")
+except Exception as e:
+    logger.error(f"Failed to initialize Supabase client: {e}")
+    raise
 
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN  = os.getenv("TWILIO_AUTH_TOKEN")
@@ -33,6 +47,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+logger.info("FastAPI app created and middleware configured")
 
 # ── IMNCI triage prompt ───────────────────────────────────────────────────────
 
@@ -80,6 +96,8 @@ async def webhook_call(
     CallSid: str = Form(default=""),
     RecordingUrl: str = Form(default=""),
 ):
+    logger.info(f"Received call webhook: CallSid={CallSid}, From={From}")
+
     # 1. Download the Twilio recording
     audio_url = RecordingUrl.rstrip("/") + ".mp3"
     async with httpx.AsyncClient() as client:
@@ -90,6 +108,7 @@ async def webhook_call(
             timeout=30,
         )
         if resp.status_code != 200:
+            logger.warning(f"Recording download failed: {resp.status_code}")
             return _twiml_reply("Recording download failed. Please try again.")
         audio_bytes = resp.content
 
@@ -97,9 +116,10 @@ async def webhook_call(
     transcription = openai_client.audio.transcriptions.create(
         model="whisper-1",
         file=("recording.mp3", audio_bytes, "audio/mpeg"),
-        language="or",          # Odia; Whisper will auto-detect if wrong
+        language="or",
     )
     raw_transcript = transcription.text.strip()
+    logger.info(f"Transcript: {raw_transcript[:100]}")
 
     if not raw_transcript:
         return _twiml_reply("Could not understand the recording. Please call again.")
@@ -129,7 +149,7 @@ async def webhook_call(
 
     english_text = translation.get("english", raw_transcript)
 
-    # 4. Run IMNCI triage (district unknown for call — default to generic)
+    # 4. Run IMNCI triage
     district = "Unknown"
     triage_resp = openai_client.chat.completions.create(
         model="gpt-4o",
@@ -151,22 +171,23 @@ async def webhook_call(
             "sickle_cell_risk": False,
             "brief": english_text[:200],
         }
+    logger.info(f"Triage result: {triage.get('severity')}")
 
     # 5. Save to Supabase
     supabase.table("triage_records").insert({
-        "patient_name":    From,          # caller phone number as identifier
-        "age":             None,
-        "gender":          None,
-        "district":        district,
-        "symptom_text":    english_text,
-        "symptoms":        triage.get("symptoms", []),
-        "severity":        triage.get("severity", "yellow"),
+        "patient_name":     From,
+        "age":              None,
+        "gender":           None,
+        "district":         district,
+        "symptom_text":     english_text,
+        "symptoms":         triage.get("symptoms", []),
+        "severity":         triage.get("severity", "yellow"),
         "sickle_cell_risk": triage.get("sickle_cell_risk", False),
-        "brief":           triage.get("brief", ""),
-        "source":          "helpline_call",
-        "reviewed":        False,
-        "call_sid":        CallSid,
-        "transcript_odia": translation.get("odia", ""),
+        "brief":            triage.get("brief", ""),
+        "source":           "helpline_call",
+        "reviewed":         False,
+        "call_sid":         CallSid,
+        "transcript_odia":  translation.get("odia", ""),
         "transcript_hindi": translation.get("hindi", ""),
     }).execute()
 
