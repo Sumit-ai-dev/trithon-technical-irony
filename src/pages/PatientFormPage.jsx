@@ -40,6 +40,7 @@ import { useTriage } from '../hooks/useTriage'
 import { translateToEnglish } from '../lib/openai'
 import TriageCard from '../components/TriageCard.jsx'
 import Sidebar from '../components/Sidebar.jsx'
+import BottomNav from '../components/BottomNav.jsx'
 
 const ALL_DISTRICTS = [
   // High-risk (sickle cell priority) — listed first
@@ -235,7 +236,7 @@ export default function PatientFormPage() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--color-bg)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--color-bg)', display: 'flex', flexDirection: 'column', paddingBottom: 60 }}>
       <Sidebar />
       {/* Header */}
       <header className="page-header" style={{ maxWidth: '100%', paddingLeft: '4rem' }}>
@@ -499,21 +500,26 @@ export default function PatientFormPage() {
           {/* Submit */}
           <button
             type="submit"
-            className="btn btn-primary"
             disabled={triageLoading || saving}
+            style={{
+              width: '100%', height: 56, fontSize: '1.125rem', fontWeight: 700,
+              background: triageLoading || saving ? '#9ca3af' : '#0F6E56',
+              color: '#fff', border: 'none', borderRadius: 12, cursor: triageLoading || saving ? 'default' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.625rem',
+              transition: 'background 0.2s',
+            }}
           >
             {triageLoading ? (
               <>
-                <span className="spinner" />
-                Analyzing… / ବିଶ୍ଳେଷଣ ହେଉଛି…
+                <span className="spinner" style={{ width: 22, height: 22 }} />
+                <span>ବିଶ୍ଳେଷଣ କରୁଛି… / Analyzing…</span>
               </>
             ) : (
               <>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                Analyze / ବିଶ୍ଳେଷଣ କରନ୍ତୁ
+                <span>ବିଶ୍ଳେଷଣ କରନ୍ତୁ / Analyze</span>
               </>
             )}
           </button>
@@ -529,6 +535,17 @@ export default function PatientFormPage() {
               brief={result.brief}
             />
 
+            {/* Sickle cell warning */}
+            {result.severity === 'red' && result.sickle_cell_risk && (
+              <div style={{ marginTop: '1rem', background: '#FFF7ED', border: '2px solid #F97316', borderRadius: 12, padding: '1rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: '#C2410C', marginBottom: '0.375rem', fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+                  ⚠ ସତର୍କତା: ସିକଲ ସେଲ ଆଶଙ୍କା
+                </div>
+                <div style={{ fontSize: '0.875rem', color: '#9A3412', fontWeight: 600 }}>WARNING: Possible sickle cell crisis.</div>
+                <div style={{ fontSize: '0.875rem', color: '#9A3412', marginTop: 4 }}>Do NOT give standard malaria medicine. Blood test required first.</div>
+              </div>
+            )}
+
             {saving && (
               <p style={{ textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <span className="spinner spinner-dark" style={{ width: 16, height: 16 }} />
@@ -537,24 +554,27 @@ export default function PatientFormPage() {
             )}
 
             {!saving && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleGoToChat}
-                style={{ marginTop: '1rem' }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                Go to Chat
-                <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.9375rem' }}>
-                  / ଚ୍ୟାଟ୍‌କୁ ଯାଆନ୍ତୁ
-                </span>
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', marginTop: '1rem' }}>
+                <button
+                  type="button"
+                  onClick={() => window.open('https://esanjeevaniopd.in', '_blank')}
+                  style={{ minHeight: 48, padding: '0 1.25rem', background: '#fff', border: '2px solid #0F6E56', color: '#0F6E56', borderRadius: 10, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                >
+                  📞 eSanjeevani କଲ କରନ୍ତୁ
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoToChat}
+                  style={{ minHeight: 48, padding: '0 1.25rem', background: '#0F6E56', color: '#fff', border: 'none', borderRadius: 10, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                >
+                  💬 AI ସହ ପଚାରନ୍ତୁ / Ask AI
+                </button>
+              </div>
             )}
           </div>
         )}
       </main>
+      <BottomNav />
     </div>
   )
 }

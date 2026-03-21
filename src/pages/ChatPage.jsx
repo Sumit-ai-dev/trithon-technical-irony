@@ -11,21 +11,24 @@ const SEVERITY_BADGE = {
   red:    { label: 'Emergency / ଜରୁରୀ',       cls: 'badge-red' },
 }
 
+const QUICK_REPLIES = [
+  { odia: 'କ\'ଣ ଔଷଧ ଦେବି?', english: 'What medicine should I give?' },
+  { odia: 'କେତେ ଗୁରୁତର?',   english: 'How serious is this case?' },
+  { odia: 'ଡାକ୍ତରଙ୍କ ପାଖକୁ ପଠାଇବି?', english: 'Should I refer to a doctor?' },
+]
+
 function buildGreeting(patient, triage) {
   const sickleNote = triage.sickle_cell_risk
-    ? '\n\n🔴 IMPORTANT: This patient has a HIGH sickle cell risk. Immediate referral to the district hospital is recommended.'
+    ? '\n\n🔴 ସତର୍କତା: ଏହି ରୋଗୀଙ୍କୁ ଜିଲ୍ଲା ଡାକ୍ତରଖାନାକୁ ତୁରନ୍ତ ପଠାନ୍ତୁ।'
     : ''
 
-  return `Namaskar! I'm your AI triage assistant for Swasthya Setu.
+  return `ନମସ୍କାର! ମୁଁ ଆପଣଙ୍କ AI ସ୍ୱାସ୍ଥ୍ୟ ସହାୟକ।
+ରୋଗୀ **${patient.name}** ବିଷୟରେ ଆପଣଙ୍କର ପ୍ରଶ୍ନ କ'ଣ?
 
-I've analyzed the symptoms for **${patient.name}**, ${patient.age} years old (${patient.gender}), from ${patient.district} district.
-
-**Triage Result: ${triage.severity.toUpperCase()}**
+**ତ୍ରିଆଜ ଫଳ: ${triage.severity.toUpperCase()}**
 ${triage.brief}
 
-Identified symptoms: ${triage.symptoms.join(', ')}${sickleNote}
-
-How can I assist you further with this patient? You can ask me about recommended treatment steps, referral criteria, or any specific concerns.`
+ଲକ୍ଷଣ: ${triage.symptoms.join(', ')}${sickleNote}`
 }
 
 export default function ChatPage() {
@@ -61,6 +64,33 @@ export default function ChatPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
+
+  async function sendMessage(text) {
+    if (!text.trim() || loading) return
+    setInput('')
+    setError('')
+    const userMessage = { role: 'user', content: text.trim() }
+    const updatedMessages = [...messages, userMessage]
+    setMessages(updatedMessages)
+    setLoading(true)
+    try {
+      const systemPrompt = getChatSystemPrompt(patientData, triageResult)
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [{ role: 'system', content: systemPrompt }, ...updatedMessages.map(m => ({ role: m.role, content: m.content }))],
+        temperature: 0.4,
+        max_tokens: 600,
+      })
+      const assistantContent = response.choices[0]?.message?.content?.trim()
+      if (!assistantContent) throw new Error('Empty response from model.')
+      setMessages(prev => [...prev, { role: 'assistant', content: assistantContent }])
+    } catch (err) {
+      setError(err.message || 'Failed to get a response. Please try again.')
+    } finally {
+      setLoading(false)
+      inputRef.current?.focus()
+    }
+  }
 
   async function handleSend(e) {
     e.preventDefault()
@@ -266,12 +296,27 @@ export default function ChatPage() {
             <div ref={messagesEndRef} />
           </div>
 
+          {/* Quick reply chips */}
+          <div style={{ padding: '0.5rem 2rem 0', background: 'var(--color-surface)', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--color-border)' }}>
+            {QUICK_REPLIES.map((chip) => (
+              <button
+                key={chip.odia}
+                type="button"
+                onClick={() => sendMessage(chip.english)}
+                disabled={loading}
+                style={{ padding: '0.3rem 0.75rem', borderRadius: 99, border: '1.5px solid var(--color-primary)', background: 'transparent', color: 'var(--color-primary)', fontSize: '0.8125rem', fontWeight: 600, cursor: loading ? 'default' : 'pointer', fontFamily: "'Noto Sans Oriya', sans-serif", whiteSpace: 'nowrap' }}
+              >
+                {chip.odia}
+              </button>
+            ))}
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', alignSelf: 'center', fontFamily: "'Noto Sans Oriya', sans-serif" }}>ଓଡ଼ିଆ ବା ଇଂରାଜୀରେ ଲେଖନ୍ତୁ</span>
+          </div>
+
           {/* Input */}
           <form
             onSubmit={handleSend}
             style={{
-              padding: '1rem 2rem',
-              borderTop: '1px solid var(--color-border)',
+              padding: '0.75rem 2rem 1rem',
               background: 'var(--color-surface)',
               display: 'flex',
               gap: '0.75rem',
