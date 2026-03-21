@@ -154,19 +154,24 @@ export default function HomePage() {
       <main style={{ flex: 1, padding: '1rem 1rem 1.5rem', maxWidth: 1100, width: '100%', margin: '0 auto' }}>
 
         {/* Today's summary bar */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.625rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
           {[
-            { sev: 'red',    label: 'ଜରୁରୀ',  sub: 'RED today',    bg: '#FEF2F2', border: '#FCA5A5', text: '#DC2626', count: todayCounts.red },
-            { sev: 'yellow', label: 'ମଧ୍ୟମ',  sub: 'YELLOW today', bg: '#FFFBEB', border: '#FCD34D', text: '#D97706', count: todayCounts.yellow },
-            { sev: 'green',  label: 'ସୁରକ୍ଷିତ', sub: 'GREEN today',  bg: '#F0FDF4', border: '#86EFAC', text: '#16A34A', count: todayCounts.green },
+            { sev: 'red',    label: 'ଜରୁରୀ',   sub: 'Emergency',  accent: '#C0392B', count: todayCounts.red },
+            { sev: 'yellow', label: 'ମଧ୍ୟମ',   sub: 'Moderate',   accent: '#B7791F', count: todayCounts.yellow },
+            { sev: 'green',  label: 'ସ୍ଥିର',    sub: 'Stable',     accent: '#276749', count: todayCounts.green },
           ].map(item => (
             <button key={item.sev}
               onClick={() => setActiveTab(item.sev.toUpperCase())}
-              style={{ background: item.bg, border: `2px solid ${activeTab === item.sev.toUpperCase() ? item.text : item.border}`, borderRadius: 12, padding: '0.625rem', textAlign: 'center', cursor: 'pointer', minHeight: 64, transition: 'border-color 0.15s' }}
+              style={{
+                background: activeTab === item.sev.toUpperCase() ? item.accent : '#fff',
+                border: `1.5px solid ${activeTab === item.sev.toUpperCase() ? item.accent : '#e5e7eb'}`,
+                borderRadius: 10, padding: '0.875rem 0.5rem', textAlign: 'center',
+                cursor: 'pointer', minHeight: 72, transition: 'all 0.15s',
+              }}
             >
-              <div style={{ fontSize: '1.625rem', fontWeight: 800, color: item.text, lineHeight: 1 }}>{item.count}</div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: item.text, fontFamily: "'Noto Sans Oriya', sans-serif" }}>{item.label}</div>
-              <div style={{ fontSize: '0.625rem', color: '#9ca3af' }}>{item.sub}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 800, lineHeight: 1, color: activeTab === item.sev.toUpperCase() ? '#fff' : item.accent }}>{item.count}</div>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 600, marginTop: 3, color: activeTab === item.sev.toUpperCase() ? 'rgba(255,255,255,0.9)' : '#374151', fontFamily: "'Noto Sans Oriya', sans-serif" }}>{item.label}</div>
+              <div style={{ fontSize: '0.6875rem', color: activeTab === item.sev.toUpperCase() ? 'rgba(255,255,255,0.65)' : '#9ca3af', marginTop: 1 }}>{item.sub}</div>
             </button>
           ))}
         </div>
@@ -180,9 +185,7 @@ export default function HomePage() {
                 style={{
                   minHeight: 40, padding: '0 0.875rem', border: 'none',
                   borderRight: tab !== 'GREEN' ? '1px solid #e5e7eb' : 'none',
-                  background: activeTab === tab
-                    ? tab === 'RED' ? '#DC2626' : tab === 'YELLOW' ? '#D97706' : tab === 'GREEN' ? '#16A34A' : TEAL
-                    : 'transparent',
+                  background: activeTab === tab ? TEAL : 'transparent',
                   color: activeTab === tab ? '#fff' : '#374151',
                   fontWeight: activeTab === tab ? 700 : 500,
                   fontSize: '0.875rem', cursor: 'pointer',
@@ -193,7 +196,7 @@ export default function HomePage() {
 
           {/* Sort */}
           <div style={{ display: 'flex', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
-            {[{ key: 'latest', label: '🕐 Latest' }, { key: 'critical', label: '⚠ Critical' }].map(s => (
+            {[{ key: 'latest', label: 'Latest' }, { key: 'critical', label: 'Critical first' }].map(s => (
               <button key={s.key} onClick={() => setSortMode(s.key)}
                 style={{
                   minHeight: 40, padding: '0 0.875rem', border: 'none',
@@ -212,7 +215,7 @@ export default function HomePage() {
           {/* District */}
           <select value={districtFilter} onChange={e => setDistrictFilter(e.target.value)}
             style={{ minHeight: 40, padding: '0 2rem 0 0.75rem', fontSize: '0.875rem', border: '1px solid #e5e7eb', borderRadius: 10, background: '#fff', color: '#374151' }}>
-            <option value="">📍 All Districts</option>
+            <option value="">All Districts</option>
             {ALL_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
           </select>
 
@@ -259,42 +262,32 @@ export default function HomePage() {
           {visibleRecords.map(r => {
             const isRed = r.severity === 'red'
             const isYellow = r.severity === 'yellow'
+            const severityDot = isRed ? '#C0392B' : isYellow ? '#B7791F' : '#276749'
             return (
               <button key={r.id} onClick={() => handlePatientClick(r)}
                 style={{
                   textAlign: 'left', width: '100%', cursor: 'pointer',
-                  background: isRed ? '#FEF2F2' : '#fff',
-                  border: isRed ? '1.5px solid #FCA5A5' : isYellow ? '1.5px solid #FCD34D' : '1.5px solid #e5e7eb',
-                  borderLeft: isRed ? '6px solid #DC2626' : isYellow ? '4px solid #D97706' : '1.5px solid #e5e7eb',
-                  borderRadius: 12, padding: '0.875rem 0.875rem 0.875rem ' + (isRed ? '0.625rem' : '0.875rem'),
-                  transition: 'box-shadow 0.15s, transform 0.1s',
+                  background: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderLeft: isRed ? '5px solid #C0392B' : '1px solid #e5e7eb',
+                  borderRadius: 10, padding: '0.875rem',
+                  transition: 'box-shadow 0.15s',
                   position: 'relative',
-                  minHeight: 48,
                 }}
-                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-                onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.transform = 'translateY(0)' }}
+                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}
+                onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none' }}
               >
-                {/* URGENT badge for red */}
+                {/* URGENT label for red — top right */}
                 {isRed && (
-                  <div style={{ position: 'absolute', top: 10, right: 10, background: '#DC2626', color: '#fff', borderRadius: 99, padding: '0.175rem 0.5rem', fontSize: '0.7rem', fontWeight: 700, fontFamily: "'Noto Sans Oriya', sans-serif" }}>
-                    ⚠ ଜରୁରୀ
+                  <div style={{ position: 'absolute', top: 10, right: 10, background: '#C0392B', color: '#fff', borderRadius: 4, padding: '0.15rem 0.5rem', fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.04em' }}>
+                    URGENT
                   </div>
                 )}
 
-                {/* Name + badge */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.375rem', paddingRight: isRed ? '4rem' : 0 }}>
+                {/* Name + severity dot */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', paddingRight: isRed ? '4.5rem' : 0 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: severityDot, flexShrink: 0 }} />
                   <span style={{ fontWeight: 700, fontSize: '1rem', color: '#111' }}>{r.patient_name}</span>
-                  {!isRed && (
-                    <span style={{
-                      flexShrink: 0, marginLeft: '0.5rem',
-                      padding: '0.175rem 0.625rem', borderRadius: 99, fontSize: '0.75rem', fontWeight: 700,
-                      background: isYellow ? '#FEF3C7' : '#DCFCE7',
-                      color: isYellow ? '#D97706' : '#16A34A',
-                      border: `1px solid ${isYellow ? '#FCD34D' : '#86EFAC'}`,
-                    }}>
-                      {r.severity?.toUpperCase()}
-                    </span>
-                  )}
                 </div>
 
                 {/* Meta */}
