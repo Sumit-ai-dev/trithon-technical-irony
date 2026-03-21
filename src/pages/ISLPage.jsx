@@ -392,6 +392,8 @@ export default function ISLPage() {
   const lastAddedTime   = useRef(0)
   const flashTimeout    = useRef(null)
 
+  const mountedRef = useRef(true)
+
   const [cameraOn, setCameraOn]           = useState(false)
   const [loading, setLoading]             = useState(false)
   const [currentSign, setCurrentSign]     = useState(null)
@@ -410,6 +412,7 @@ export default function ISLPage() {
   }
 
   const onResults = useCallback((results) => {
+    if (!mountedRef.current) return
     const canvas = canvasRef.current
     const video  = videoRef.current
     if (!canvas || !video) return
@@ -505,17 +508,35 @@ export default function ISLPage() {
   }
 
   function stopCamera() {
-    cameraRef.current?.stop()
-    handsRef.current?.close()
-    if (videoRef.current?.srcObject) {
-      videoRef.current.srcObject.getTracks().forEach(t => t.stop())
-      videoRef.current.srcObject = null
-    }
-    setCameraOn(false); setCurrentSign(null); setFrameProgress(0)
+    try { cameraRef.current?.stop() } catch {}
+    try { handsRef.current?.close() } catch {}
+    try {
+      if (videoRef.current?.srcObject) {
+        videoRef.current.srcObject.getTracks().forEach(t => t.stop())
+        videoRef.current.srcObject = null
+      }
+    } catch {}
     frameBuffer.current = []
+    if (mountedRef.current) {
+      setCameraOn(false); setCurrentSign(null); setFrameProgress(0)
+    }
   }
 
-  useEffect(() => () => { stopCamera(); clearTimeout(flashTimeout.current) }, [])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      clearTimeout(flashTimeout.current)
+      try { cameraRef.current?.stop() } catch {}
+      try { handsRef.current?.close() } catch {}
+      try {
+        if (videoRef.current?.srcObject) {
+          videoRef.current.srcObject.getTracks().forEach(t => t.stop())
+          videoRef.current.srcObject = null
+        }
+      } catch {}
+    }
+  }, [])
 
   function removeSymptom(id) {
     setDetectedSymptoms(prev => prev.filter(s => s.id !== id))
