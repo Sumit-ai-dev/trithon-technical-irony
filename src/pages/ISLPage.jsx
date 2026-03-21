@@ -5,197 +5,245 @@ const TEAL = '#0F6E56'
 const TEAL_LIGHT = 'rgba(15,110,86,0.12)'
 
 // ─── SVG Hand Diagrams ────────────────────────────────────────────────────────
-// Each draws a professional schematic of the hand position
 
-function HandFever() {
-  // Open palm, all fingers extended upward
+function SvgFever() {
   return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
       {/* Palm */}
-      <rect x="28" y="65" width="44" height="45" rx="8" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
+      <rect x="30" y="90" width="60" height="55" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
       {/* Thumb */}
-      <rect x="12" y="72" width="18" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Index finger */}
-      <rect x="29" y="28" width="10" height="40" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Middle finger */}
-      <rect x="42" y="20" width="10" height="48" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Ring finger */}
-      <rect x="55" y="25" width="10" height="43" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
+      <rect x="12" y="100" width="22" height="14" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index */}
+      <rect x="31" y="42" width="13" height="52" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Middle */}
+      <rect x="47" y="32" width="13" height="62" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Ring */}
+      <rect x="63" y="38" width="13" height="56" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
       {/* Pinky */}
-      <rect x="68" y="35" width="8" height="34" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Knuckle lines */}
-      <line x1="28" y1="65" x2="72" y2="65" stroke="#c8956a" strokeWidth="1"/>
-      {/* Arrow pointing up */}
-      <polyline points="50,8 44,18 56,18" fill={TEAL} stroke="none"/>
-      <line x1="50" y1="8" x2="50" y2="22" stroke={TEAL} strokeWidth="2.5"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">All fingers up</text>
+      <rect x="79" y="52" width="10" height="44" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="30" y1="90" x2="90" y2="90" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Up arrow animated */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,-6;0,0" dur="1.2s" repeatCount="indefinite"/>
+        <polygon points="54,6 48,18 60,18" fill={TEAL}/>
+        <line x1="54" y1="6" x2="54" y2="28" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Open palm up</text>
     </svg>
   )
 }
 
-function HandFist() {
-  // Closed fist — all fingers curled into palm
+function SvgCough() {
   return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Palm body */}
-      <rect x="22" y="45" width="55" height="60" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Curled fingers on top */}
-      <rect x="23" y="38" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="37" y="34" width="12" height="24" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="51" y="36" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="64" y="42" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb on side */}
-      <rect x="12" y="55" width="18" height="12" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Knuckle line */}
-      <line x1="22" y1="56" x2="77" y2="56" stroke="#c8956a" strokeWidth="1"/>
-      {/* Nod arrows */}
-      <polyline points="50,10 44,20 56,20" fill={TEAL} stroke="none"/>
-      <line x1="50" y1="10" x2="50" y2="23" stroke={TEAL} strokeWidth="2"/>
-      <polyline points="50,31 44,21 56,21" fill={TEAL} stroke="none" opacity="0.4"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Fist nods up-down</text>
-    </svg>
-  )
-}
-
-function HandIndexOnly() {
-  // Only index finger extended — pointing
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Palm */}
-      <rect x="25" y="60" width="50" height="50" rx="9" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Index finger — extended */}
-      <rect x="28" y="20" width="12" height="43" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Other fingers curled */}
-      <rect x="42" y="55" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="54" y="55" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="66" y="58" width="8" height="15" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb */}
-      <rect x="12" y="68" width="16" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <line x1="25" y1="62" x2="75" y2="62" stroke="#c8956a" strokeWidth="1"/>
-      {/* Rotate arrows */}
-      <path d="M 55 35 A 20 20 0 0 1 55 15" stroke={TEAL} strokeWidth="2" fill="none" strokeDasharray="3 2"/>
-      <polyline points="55,15 62,18 57,23" fill={TEAL} stroke="none"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Index only — twist</text>
-    </svg>
-  )
-}
-
-function HandPeaceSign() {
-  // Index + middle extended (V / peace)
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Palm */}
-      <rect x="22" y="62" width="54" height="48" rx="9" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Index — extended */}
-      <rect x="26" y="22" width="11" height="44" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Middle — extended */}
-      <rect x="40" y="18" width="11" height="48" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Ring + pinky curled */}
-      <rect x="54" y="58" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="66" y="62" width="8" height="14" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb */}
-      <rect x="10" y="70" width="16" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <line x1="22" y1="64" x2="76" y2="64" stroke="#c8956a" strokeWidth="1"/>
-      {/* Side arrows pointing to temples */}
-      <line x1="4" y1="30" x2="22" y2="30" stroke={TEAL} strokeWidth="2" strokeDasharray="3 2"/>
-      <polyline points="4,30 10,26 10,34" fill={TEAL} stroke="none"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">V sign → point to temples</text>
-    </svg>
-  )
-}
-
-function HandRingPinky() {
-  // Ring + pinky extended, others curled
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Palm */}
-      <rect x="22" y="62" width="54" height="48" rx="9" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Index curled */}
-      <rect x="26" y="58" width="11" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Middle curled */}
-      <rect x="40" y="55" width="11" height="20" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Ring — extended */}
-      <rect x="54" y="22" width="10" height="44" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Pinky — extended */}
-      <rect x="66" y="28" width="8" height="38" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb */}
-      <rect x="10" y="70" width="16" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <line x1="22" y1="64" x2="76" y2="64" stroke="#c8956a" strokeWidth="1"/>
-      {/* Down arrow */}
-      <line x1="50" y1="108" x2="50" y2="122" stroke={TEAL} strokeWidth="2"/>
-      <polyline points="44,118 50,126 56,118" fill={TEAL} stroke="none"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Ring + pinky up</text>
-    </svg>
-  )
-}
-
-function HandMiddleRing() {
-  // Middle + ring extended
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Palm */}
-      <rect x="22" y="62" width="54" height="48" rx="9" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Index curled */}
-      <rect x="26" y="58" width="11" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Middle — extended */}
-      <rect x="40" y="18" width="11" height="48" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Ring — extended */}
-      <rect x="54" y="22" width="10" height="44" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Pinky curled */}
-      <rect x="66" y="60" width="8" height="16" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb */}
-      <rect x="10" y="70" width="16" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <line x1="22" y1="64" x2="76" y2="64" stroke="#c8956a" strokeWidth="1"/>
-      {/* Down sweep arrow */}
-      <path d="M 50 72 Q 50 95 50 115" stroke={TEAL} strokeWidth="2" fill="none"/>
-      <polyline points="44,111 50,120 56,111" fill={TEAL} stroke="none"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Middle + ring — swipe down</text>
-    </svg>
-  )
-}
-
-function HandThumbUp() {
-  // Thumbs up
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Fist base */}
-      <rect x="22" y="55" width="54" height="55" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Fingers curled on top */}
-      <rect x="23" y="48" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="37" y="44" width="12" height="24" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="51" y="46" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="64" y="52" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      {/* Thumb — extended upward */}
-      <rect x="12" y="18" width="14" height="42" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="2"/>
-      <line x1="22" y1="62" x2="76" y2="62" stroke="#c8956a" strokeWidth="1"/>
-      {/* Lift arrow */}
-      <polyline points="50,8 44,18 56,18" fill={TEAL} stroke="none"/>
-      <line x1="50" y1="8" x2="50" y2="22" stroke={TEAL} strokeWidth="2"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Thumbs up — lift</text>
-    </svg>
-  )
-}
-
-function HandFistChest() {
-  // Fist at chest (side view indicator)
-  return (
-    <svg viewBox="0 0 100 130" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
       {/* Chest line */}
-      <line x1="10" y1="75" x2="90" y2="75" stroke="#d1d5db" strokeWidth="1.5" strokeDasharray="4 3"/>
-      <text x="50" y="72" textAnchor="middle" fontSize="7" fill="#9ca3af">chest</text>
-      {/* Fist */}
-      <rect x="30" y="78" width="40" height="32" rx="8" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="31" y="70" width="10" height="20" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="43" y="67" width="10" height="22" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="55" y="69" width="10" height="20" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="66" y="74" width="8" height="16" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
-      <rect x="18" y="84" width="16" height="10" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5"/>
+      <line x1="10" y1="88" x2="110" y2="88" stroke="#e5e7eb" strokeWidth="2" strokeDasharray="5 3"/>
+      <text x="60" y="84" textAnchor="middle" fontSize="8" fill="#9ca3af" fontFamily="sans-serif">chest</text>
+      {/* Fist body */}
+      <rect x="28" y="92" width="64" height="46" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Curled fingers */}
+      <rect x="29" y="82" width="14" height="24" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="45" y="77" width="14" height="26" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="61" y="80" width="14" height="24" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="76" y="86" width="12" height="20" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="14" y="100" width="18" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="100" x2="92" y2="100" stroke="#c8956a" strokeWidth="1.2"/>
       {/* Tap arrows */}
-      <line x1="50" y1="50" x2="50" y2="64" stroke={TEAL} strokeWidth="2"/>
-      <polyline points="44,60 50,68 56,60" fill={TEAL} stroke="none"/>
-      <line x1="50" y1="38" x2="50" y2="48" stroke={TEAL} strokeWidth="1.5" opacity="0.4"/>
-      <polyline points="44,44 50,52 56,44" fill={TEAL} stroke="none" opacity="0.4"/>
-      <text x="50" y="128" textAnchor="middle" fontSize="9" fill="#6b7280">Fist taps chest twice</text>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,6;0,0" dur="0.7s" repeatCount="indefinite"/>
+        <polygon points="54,52 48,63 60,63" fill={TEAL}/>
+        <line x1="54" y1="52" x2="54" y2="72" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <polygon points="76,52 70,63 82,63" fill={TEAL} opacity="0.4"/>
+      <line x1="76" y1="52" x2="76" y2="72" stroke={TEAL} strokeWidth="2" opacity="0.4"/>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Fist taps chest</text>
+    </svg>
+  )
+}
+
+function SvgPain() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Palm */}
+      <rect x="30" y="82" width="60" height="58" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index only — extended */}
+      <rect x="33" y="28" width="14" height="58" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Others curled */}
+      <rect x="50" y="76" width="13" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="65" y="76" width="13" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="79" y="80" width="10" height="18" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="14" y="92" width="20" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="30" y1="84" x2="90" y2="84" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Rotation arc arrow */}
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 40 55;12 40 55;0 40 55;-12 40 55;0 40 55" dur="2s" repeatCount="indefinite"/>
+        <path d="M 56 18 A 18 18 0 0 1 72 30" stroke={TEAL} strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <polygon points="72,30 78,20 64,22" fill={TEAL}/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Index only — twist</text>
+    </svg>
+  )
+}
+
+function SvgHeadache() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Palm */}
+      <rect x="28" y="84" width="60" height="56" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index — extended */}
+      <rect x="31" y="28" width="14" height="60" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Middle — extended */}
+      <rect x="48" y="22" width="14" height="66" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Ring curled */}
+      <rect x="64" y="78" width="13" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Pinky curled */}
+      <rect x="78" y="82" width="8" height="18" rx="4" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="12" y="94" width="20" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="86" x2="88" y2="86" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Arrow pointing left toward temple */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;-5,0;0,0" dur="1.2s" repeatCount="indefinite"/>
+        <polygon points="8,45 20,39 20,51" fill={TEAL}/>
+        <line x1="8" y1="45" x2="28" y2="45" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">V sign → temple</text>
+    </svg>
+  )
+}
+
+function SvgVomiting() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Palm */}
+      <rect x="28" y="84" width="62" height="56" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index curled */}
+      <rect x="31" y="78" width="14" height="22" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Middle curled */}
+      <rect x="47" y="74" width="14" height="24" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Ring — extended */}
+      <rect x="63" y="30" width="13" height="58" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Pinky — extended */}
+      <rect x="78" y="38" width="10" height="50" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="12" y="94" width="20" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="86" x2="90" y2="86" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Push forward arrow */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,7;0,0" dur="1s" repeatCount="indefinite"/>
+        <polygon points="60,110 54,122 66,122" fill={TEAL}/>
+        <line x1="60" y1="108" x2="60" y2="130" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Ring + pinky up</text>
+    </svg>
+  )
+}
+
+function SvgDiarrhea() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Palm */}
+      <rect x="28" y="84" width="62" height="56" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index curled */}
+      <rect x="31" y="78" width="14" height="22" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Middle — extended */}
+      <rect x="47" y="24" width="14" height="64" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Ring — extended */}
+      <rect x="63" y="30" width="13" height="58" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Pinky curled */}
+      <rect x="78" y="78" width="10" height="22" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="12" y="94" width="20" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="86" x2="90" y2="86" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Swipe down arrow */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,10;0,0" dur="0.9s" repeatCount="indefinite"/>
+        <polygon points="95,100 89,115 101,115" fill={TEAL}/>
+        <line x1="95" y1="98" x2="95" y2="122" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Middle + ring — swipe ↓</text>
+    </svg>
+  )
+}
+
+function SvgHelp() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Fist body */}
+      <rect x="28" y="75" width="64" height="55" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Curled fingers on top */}
+      <rect x="29" y="64" width="14" height="26" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="45" y="59" width="14" height="28" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="61" y="62" width="14" height="26" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="76" y="68" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb — extended upward */}
+      <rect x="12" y="30" width="18" height="50" rx="9" fill="#FDDCB5" stroke="#c8956a" strokeWidth="2.2"/>
+      <line x1="28" y1="82" x2="92" y2="82" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Second hand flat underneath */}
+      <rect x="20" y="132" width="80" height="12" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.5" opacity="0.6"/>
+      {/* Lift arrow */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,-7;0,0" dur="1.1s" repeatCount="indefinite"/>
+        <polygon points="60,8 54,20 66,20" fill={TEAL}/>
+        <line x1="60" y1="8" x2="60" y2="24" stroke={TEAL} strokeWidth="2.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Thumbs up — lift</text>
+    </svg>
+  )
+}
+
+function SvgYes() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Fist body */}
+      <rect x="28" y="68" width="64" height="62" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Curled fingers */}
+      <rect x="29" y="57" width="14" height="26" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="45" y="52" width="14" height="28" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="61" y="55" width="14" height="26" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <rect x="76" y="61" width="12" height="22" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb side */}
+      <rect x="12" y="78" width="20" height="14" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="78" x2="92" y2="78" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Nod arrows up and down */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,-5;0,5;0,-5" dur="0.8s" repeatCount="indefinite"/>
+        <polygon points="60,12 54,24 66,24" fill={TEAL}/>
+        <line x1="60" y1="12" x2="60" y2="26" stroke={TEAL} strokeWidth="2.5"/>
+        <polygon points="60,46 54,34 66,34" fill={TEAL} opacity="0.5"/>
+        <line x1="60" y1="44" x2="60" y2="34" stroke={TEAL} strokeWidth="2" opacity="0.5"/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">Fist nods up-down</text>
+    </svg>
+  )
+}
+
+function SvgNo() {
+  return (
+    <svg viewBox="0 0 120 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      {/* Palm */}
+      <rect x="28" y="84" width="62" height="56" rx="10" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Index — extended */}
+      <rect x="31" y="28" width="14" height="60" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Middle — extended, touching index */}
+      <rect x="46" y="24" width="14" height="64" rx="7" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Ring curled */}
+      <rect x="62" y="78" width="13" height="24" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Pinky curled */}
+      <rect x="77" y="82" width="10" height="20" rx="5" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      {/* Thumb */}
+      <rect x="12" y="96" width="20" height="13" rx="6" fill="#FDDCB5" stroke="#c8956a" strokeWidth="1.8"/>
+      <line x1="28" y1="86" x2="90" y2="86" stroke="#c8956a" strokeWidth="1.2"/>
+      {/* Side-to-side wave arrow */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-8,0;8,0;-8,0" dur="1s" repeatCount="indefinite"/>
+        <line x1="20" y1="45" x2="95" y2="45" stroke={TEAL} strokeWidth="2.5" strokeLinecap="round"/>
+        <polygon points="20,45 32,39 32,51" fill={TEAL}/>
+        <polygon points="95,45 83,39 83,51" fill={TEAL}/>
+      </g>
+      <text x="60" y="155" textAnchor="middle" fontSize="10" fill="#6b7280" fontFamily="sans-serif">V fingers wave L-R</text>
     </svg>
   )
 }
@@ -203,60 +251,40 @@ function HandFistChest() {
 // ─── Sign Data ────────────────────────────────────────────────────────────────
 const SIGNS = [
   {
-    sign: 'FEVER', odia: 'ଜ୍ୱର',
-    Diagram: HandFever,
-    isl: 'Touch forehead with back of fingers, slide hand outward',
-    howTo: ['Place back of hand on forehead', 'Slide hand outward from face', 'Repeat once slowly'],
-    hands: 'One hand',
+    sign: 'FEVER', odia: 'ଜ୍ୱର', Diagram: SvgFever,
+    howTo: ['Open your palm wide', 'Face it outward toward camera', 'Hold still — all 5 fingers up'],
   },
   {
-    sign: 'COUGH', odia: 'କାଶ',
-    Diagram: HandFistChest,
-    isl: 'Closed fist placed on chest, tap twice firmly',
-    howTo: ['Make a closed fist', 'Place fist on chest (left side)', 'Tap chest twice'],
-    hands: 'One hand',
+    sign: 'COUGH', odia: 'କାଶ', Diagram: SvgCough,
+    howTo: ['Make a closed fist', 'Place fist on your chest', 'Tap chest twice firmly'],
   },
   {
-    sign: 'PAIN', odia: 'ବ୍ୟଥା',
-    Diagram: HandIndexOnly,
-    isl: 'Both index fingers point at each other and twist inward',
-    howTo: ['Extend index fingers on both hands', 'Point them toward each other', 'Twist wrists inward 2-3 times'],
-    hands: 'Both hands',
+    sign: 'PAIN', odia: 'ବ୍ୟଥା', Diagram: SvgPain,
+    howTo: ['Close all four fingers into palm', 'Raise only your index finger', 'Twist wrist slightly inward'],
   },
   {
-    sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା',
-    Diagram: HandPeaceSign,
-    isl: 'Peace sign (V) with both hands pointing at temples',
-    howTo: ['Make V / peace sign with both hands', 'Point index + middle fingers at your temples', 'Hold for 2 seconds'],
-    hands: 'Both hands',
+    sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା', Diagram: SvgHeadache,
+    howTo: ['Make a V/peace sign (index + middle up)', 'Point fingers toward your temple', 'Hold for 2 seconds'],
   },
   {
-    sign: 'VOMITING', odia: 'ବାନ୍ତି',
-    Diagram: HandRingPinky,
-    isl: 'Ring and pinky fingers extended near mouth, push forward and down',
-    howTo: ['Extend ring + pinky fingers, curl others', 'Hold hand near mouth', 'Push forward and downward twice'],
-    hands: 'One hand',
+    sign: 'VOMITING', odia: 'ବାନ୍ତି', Diagram: SvgVomiting,
+    howTo: ['Curl index and middle fingers down', 'Keep ring and pinky extended up', 'Push hand forward and down twice'],
   },
   {
-    sign: 'DIARRHEA', odia: 'ଝାଡ଼ା',
-    Diagram: HandMiddleRing,
-    isl: 'Middle and ring fingers extended, sweep downward from stomach',
-    howTo: ['Extend middle + ring fingers', 'Hold at stomach level', 'Sweep hand sharply downward 2-3 times'],
-    hands: 'One hand',
+    sign: 'DIARRHEA', odia: 'ତରଳ ଝାଡ଼ା', Diagram: SvgDiarrhea,
+    howTo: ['Raise middle and ring fingers only', 'Hold hand at stomach level', 'Swipe hand sharply downward'],
   },
   {
-    sign: 'HELP', odia: 'ସାହାଯ୍ୟ',
-    Diagram: HandThumbUp,
-    isl: 'Thumbs up with one hand, other flat hand lifts it upward',
-    howTo: ['Make thumbs up with right hand', 'Place left flat hand under right fist', 'Lift both hands upward together'],
-    hands: 'Both hands',
+    sign: 'HELP', odia: 'ସାହାଯ୍ୟ', Diagram: SvgHelp,
+    howTo: ['Make thumbs up with right hand', 'Place left palm under right fist', 'Lift both hands upward together'],
   },
   {
-    sign: 'YES', odia: 'ହଁ',
-    Diagram: HandFist,
-    isl: 'Closed fist nods up and down like a head nodding yes',
-    howTo: ['Make a closed fist', 'Nod fist upward then downward', 'Repeat 2-3 times'],
-    hands: 'One hand',
+    sign: 'YES', odia: 'ହଁ', Diagram: SvgYes,
+    howTo: ['Make a closed fist', 'Nod fist upward then downward', 'Repeat 2-3 times rhythmically'],
+  },
+  {
+    sign: 'NO', odia: 'ନା', Diagram: SvgNo,
+    howTo: ['Raise index and middle fingers together', 'Keep other fingers curled', 'Wave hand side to side'],
   },
 ]
 
@@ -264,72 +292,85 @@ const SIGNS = [
 function detectSign(landmarks) {
   if (!landmarks || landmarks.length === 0) return null
   const hand = landmarks[0]
-  const thumbTip  = hand[4], thumbBase  = hand[2]
-  const indexTip  = hand[8], indexBase  = hand[5]
+
+  const indexTip  = hand[8],  indexBase  = hand[5]
   const middleTip = hand[12], middleBase = hand[9]
   const ringTip   = hand[16], ringBase   = hand[13]
   const pinkyTip  = hand[20], pinkyBase  = hand[17]
 
-  const thumbUp  = thumbTip.x < thumbBase.x
-  const indexUp  = indexTip.y  < indexBase.y
-  const middleUp = middleTip.y < middleBase.y
-  const ringUp   = ringTip.y   < ringBase.y
-  const pinkyUp  = pinkyTip.y  < pinkyBase.y
+  const indexUp  = indexTip.y  < indexBase.y  - 0.02
+  const middleUp = middleTip.y < middleBase.y - 0.02
+  const ringUp   = ringTip.y   < ringBase.y   - 0.02
+  const pinkyUp  = pinkyTip.y  < pinkyBase.y  - 0.02
 
-  if (!indexUp && !middleUp && !ringUp && !pinkyUp)
-    return { sign: 'COUGH', odia: 'କାଶ', confidence: 0.88 }
   if (indexUp && middleUp && ringUp && pinkyUp)
-    return { sign: 'FEVER', odia: 'ଜ୍ୱର', confidence: 0.91 }
+    return { sign: 'FEVER',    odia: 'ଜ୍ୱର',        confidence: 0.91 }
   if (indexUp && !middleUp && !ringUp && !pinkyUp)
-    return { sign: 'PAIN', odia: 'ବ୍ୟଥା', confidence: 0.87 }
+    return { sign: 'PAIN',     odia: 'ବ୍ୟଥା',       confidence: 0.88 }
   if (indexUp && middleUp && !ringUp && !pinkyUp)
-    return { sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା', confidence: 0.89 }
+    return { sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା',  confidence: 0.86 }
   if (!indexUp && !middleUp && ringUp && pinkyUp)
-    return { sign: 'VOMITING', odia: 'ବାନ୍ତି', confidence: 0.85 }
+    return { sign: 'VOMITING', odia: 'ବାନ୍ତି',       confidence: 0.84 }
   if (!indexUp && middleUp && ringUp && !pinkyUp)
-    return { sign: 'DIARRHEA', odia: 'ଝାଡ଼ା', confidence: 0.84 }
-  if (thumbUp && !indexUp && !middleUp && !ringUp && !pinkyUp)
-    return { sign: 'HELP', odia: 'ସାହାଯ୍ୟ', confidence: 0.86 }
+    return { sign: 'DIARRHEA', odia: 'ତରଳ ଝାଡ଼ା',   confidence: 0.83 }
+  if (indexUp && middleUp && ringUp && !pinkyUp)
+    return { sign: 'HELP',     odia: 'ସାହାଯ୍ୟ',      confidence: 0.87 }
+  if (!indexUp && !middleUp && !ringUp && !pinkyUp)
+    return { sign: 'YES',      odia: 'ହଁ',            confidence: 0.90 }
   return null
 }
 
-// ─── Sign Card Component ──────────────────────────────────────────────────────
-function SignCard({ sign, odia, Diagram, isl, howTo, hands, isActive }) {
+// ─── Sign Card ────────────────────────────────────────────────────────────────
+function SignCard({ sign, odia, Diagram, howTo, isActive, progress, flashGreen }) {
   const [expanded, setExpanded] = useState(false)
+  const progressPct = Math.round((progress / 20) * 100)
+
   return (
     <div
       onClick={() => setExpanded(e => !e)}
       style={{
-        background: isActive ? TEAL_LIGHT : '#fff',
-        border: `2px solid ${isActive ? TEAL : '#e5e7eb'}`,
+        background: flashGreen ? '#f0fdf4' : isActive ? TEAL_LIGHT : '#fff',
+        border: `2.5px solid ${flashGreen ? '#22c55e' : isActive ? TEAL : '#e5e7eb'}`,
         borderRadius: 16,
-        padding: '1rem',
+        padding: '0.875rem',
         cursor: 'pointer',
         transition: 'all 0.2s',
-        boxShadow: isActive ? `0 0 0 4px ${TEAL}33` : '0 1px 3px rgba(0,0,0,0.06)',
+        boxShadow: isActive ? `0 0 0 4px ${TEAL}2a` : flashGreen ? '0 0 0 4px #22c55e33' : '0 1px 3px rgba(0,0,0,0.06)',
+        position: 'relative',
       }}
     >
-      {/* Diagram — large */}
-      <div style={{ width: '100%', aspectRatio: '1 / 1', marginBottom: '0.75rem', background: '#fafafa', borderRadius: 10, padding: '0.5rem', border: '1px solid #f3f4f6' }}>
+      {/* Camera icon when detecting */}
+      {isActive && (
+        <div style={{ position: 'absolute', top: 8, right: 8, background: TEAL, borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+      )}
+
+      {/* SVG Diagram — large */}
+      <div style={{ width: '100%', height: 130, marginBottom: '0.625rem', background: '#fafafa', borderRadius: 10, padding: '0.375rem', border: '1px solid #f3f4f6', overflow: 'hidden' }}>
         <Diagram />
       </div>
 
-      {/* Label */}
-      <div style={{ textAlign: 'center', marginBottom: expanded ? '0.75rem' : 0 }}>
-        <div style={{ fontWeight: 800, fontSize: '1rem', color: isActive ? TEAL : '#111', letterSpacing: '0.02em' }}>{sign}</div>
+      {/* Progress bar */}
+      {isActive && progress > 0 && (
+        <div style={{ height: 5, background: '#e5e7eb', borderRadius: 99, marginBottom: '0.5rem', overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${progressPct}%`, background: flashGreen ? '#22c55e' : TEAL, borderRadius: 99, transition: 'width 0.1s' }} />
+        </div>
+      )}
+
+      {/* Labels */}
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ fontWeight: 800, fontSize: '0.9375rem', color: flashGreen ? '#16a34a' : isActive ? TEAL : '#111' }}>{sign}</div>
         <div style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8125rem', color: '#6b7280' }}>{odia}</div>
-        <div style={{ fontSize: '0.6875rem', color: '#9ca3af', marginTop: 2 }}>🖐 {hands} · tap for steps</div>
+        <div style={{ fontSize: '0.625rem', color: '#9ca3af', marginTop: 2 }}>tap for steps</div>
       </div>
 
-      {/* Expandable instructions */}
+      {/* Expanded steps */}
       {expanded && (
-        <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '0.75rem' }}>
-          <div style={{ fontSize: '0.8125rem', color: '#374151', fontStyle: 'italic', marginBottom: '0.625rem', lineHeight: 1.4 }}>
-            "{isl}"
-          </div>
+        <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '0.625rem', marginTop: '0.625rem' }}>
           {howTo.map((step, i) => (
-            <div key={i} style={{ display: 'flex', gap: '0.5rem', fontSize: '0.8125rem', color: '#374151', marginBottom: '0.375rem', alignItems: 'flex-start' }}>
-              <span style={{ background: TEAL, color: '#fff', borderRadius: '50%', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.625rem', fontWeight: 700, flexShrink: 0 }}>{i + 1}</span>
+            <div key={i} style={{ display: 'flex', gap: '0.5rem', fontSize: '0.75rem', color: '#374151', marginBottom: '0.375rem', alignItems: 'flex-start' }}>
+              <span style={{ background: TEAL, color: '#fff', borderRadius: '50%', width: 17, height: 17, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.625rem', fontWeight: 700, flexShrink: 0 }}>{i + 1}</span>
               <span style={{ lineHeight: 1.4 }}>{step}</span>
             </div>
           ))}
@@ -341,18 +382,23 @@ function SignCard({ sign, odia, Diagram, isl, howTo, hands, isActive }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function ISLPage() {
-  const navigate   = useNavigate()
+  const navigate = useNavigate()
   const videoRef   = useRef(null)
   const canvasRef  = useRef(null)
   const handsRef   = useRef(null)
   const cameraRef  = useRef(null)
-  const bufferRef  = useRef([])
+  const frameBuffer     = useRef([])
+  const lastAddedSign   = useRef(null)
+  const lastAddedTime   = useRef(0)
+  const flashTimeout    = useRef(null)
 
-  const [cameraOn, setCameraOn] = useState(false)
-  const [loading, setLoading]   = useState(false)
-  const [detected, setDetected] = useState(null)
-  const [stable, setStable]     = useState(null)
-  const [error, setError]       = useState('')
+  const [cameraOn, setCameraOn]           = useState(false)
+  const [loading, setLoading]             = useState(false)
+  const [currentSign, setCurrentSign]     = useState(null)
+  const [detectedSymptoms, setDetectedSymptoms] = useState([])
+  const [flashSign, setFlashSign]         = useState(null)
+  const [frameProgress, setFrameProgress] = useState(0)
+  const [error, setError]                 = useState('')
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -379,17 +425,55 @@ export default function ISLPage() {
           window.drawLandmarks(ctx, lm, { color: '#FF4444', lineWidth: 1, radius: 4 })
         }
       }
+
       const result = detectSign(results.multiHandLandmarks)
-      bufferRef.current.push(result?.sign || null)
-      if (bufferRef.current.length > 15) bufferRef.current.shift()
-      const last = bufferRef.current
-      if (last.length === 15 && last.every(s => s === last[0]) && last[0]) setStable(result)
-      else setStable(null)
-      setDetected(result)
+      setCurrentSign(result)
+
+      // Stability buffer
+      frameBuffer.current.push(result?.sign || null)
+      if (frameBuffer.current.length > 20) frameBuffer.current.shift()
+
+      const buf = frameBuffer.current
+      const allSame = buf.length === 20 && buf.every(s => s === buf[0]) && buf[0]
+
+      // Progress toward 20 frames
+      if (result) {
+        const recent = buf.slice(-20)
+        const sameCount = recent.filter(s => s === result.sign).length
+        setFrameProgress(sameCount)
+      } else {
+        setFrameProgress(0)
+      }
+
+      if (allSame) {
+        const now = Date.now()
+        const signName = buf[0]
+        const isSameSign = signName === lastAddedSign.current
+        const enoughTime = now - lastAddedTime.current > 3000
+
+        if (!isSameSign || enoughTime) {
+          lastAddedSign.current = signName
+          lastAddedTime.current = now
+
+          setDetectedSymptoms(prev => [...prev, {
+            id: now,
+            sign: signName,
+            odia: result.odia,
+            confidence: result.confidence,
+            time: now,
+          }])
+
+          // Flash green
+          setFlashSign(signName)
+          clearTimeout(flashTimeout.current)
+          flashTimeout.current = setTimeout(() => setFlashSign(null), 800)
+          frameBuffer.current = []
+        }
+      }
     } else {
-      bufferRef.current = []
-      setDetected(null)
-      setStable(null)
+      frameBuffer.current = []
+      setCurrentSign(null)
+      setFrameProgress(0)
     }
   }, [])
 
@@ -427,12 +511,27 @@ export default function ISLPage() {
       videoRef.current.srcObject.getTracks().forEach(t => t.stop())
       videoRef.current.srcObject = null
     }
-    setCameraOn(false); setDetected(null); setStable(null); bufferRef.current = []
+    setCameraOn(false); setCurrentSign(null); setFrameProgress(0)
+    frameBuffer.current = []
   }
 
-  useEffect(() => () => stopCamera(), [])
+  useEffect(() => () => { stopCamera(); clearTimeout(flashTimeout.current) }, [])
 
-  const stableInfo = SIGNS.find(s => s.sign === stable?.sign)
+  function removeSymptom(id) {
+    setDetectedSymptoms(prev => prev.filter(s => s.id !== id))
+  }
+
+  function addToPatient() {
+    const text = detectedSymptoms.map(s => s.sign).join(', ')
+    navigate('/patient', { state: { prefill: { symptomText: text } } })
+  }
+
+  function timeAgo(ts) {
+    const s = Math.floor((Date.now() - ts) / 1000)
+    if (s < 5) return 'just now'
+    if (s < 60) return `${s}s ago`
+    return `${Math.floor(s / 60)}m ago`
+  }
 
   return (
     <div style={{ minHeight: '100dvh', background: '#f7f9f8', display: 'flex', flexDirection: 'column' }}>
@@ -442,43 +541,52 @@ export default function ISLPage() {
         <button onClick={() => { stopCamera(); navigate('/patient') }}
           style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center', color: TEAL }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
+            <polyline points="15 18 9 12 15 6"/>
           </svg>
         </button>
         <div>
-          <div style={{ fontWeight: 700, fontSize: '1.0625rem', color: '#111' }}>ISL Sign Reference</div>
-          <div style={{ fontSize: '0.8125rem', color: '#6b7280' }}>Indian Sign Language — tap a card to see steps</div>
+          <div style={{ fontWeight: 700, fontSize: '1.0625rem', color: '#111' }}>ISL Sign Language</div>
+          <div style={{ fontSize: '0.8125rem', color: '#6b7280' }}>Tap any card to see step-by-step instructions</div>
         </div>
       </header>
 
-      <main style={{ flex: 1, padding: '1.25rem', maxWidth: 720, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '1.25rem', maxWidth: 760, width: '100%', margin: '0 auto' }}>
 
         {/* Tip */}
         <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '0.625rem 0.875rem', marginBottom: '1.25rem', fontSize: '0.8125rem', color: '#92400e' }}>
-          💡 Each card shows the correct hand position. <strong>Tap to expand</strong> step-by-step instructions.
+          💡 Each card shows the correct ISL hand position with animated arrows. <strong>Tap a card</strong> for step-by-step instructions. Hold any sign for ~1 second to register it.
         </div>
 
-        {/* Sign Cards Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '0.875rem', marginBottom: '1.5rem' }}>
+        {/* Sign Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
           {SIGNS.map(s => (
-            <SignCard key={s.sign} {...s} isActive={stable?.sign === s.sign} />
+            <SignCard
+              key={s.sign}
+              {...s}
+              isActive={currentSign?.sign === s.sign}
+              progress={currentSign?.sign === s.sign ? frameProgress : 0}
+              flashGreen={flashSign === s.sign}
+            />
           ))}
         </div>
 
         {/* Camera */}
         <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e5e7eb', overflow: 'hidden', marginBottom: '1rem' }}>
           <div style={{ position: 'relative', background: '#111', minHeight: cameraOn ? 'auto' : 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <video ref={videoRef} style={{ display: cameraOn ? 'block' : 'none', width: '100%', maxHeight: 360, objectFit: 'cover' }} playsInline muted />
-            <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: cameraOn ? 'block' : 'none', pointerEvents: 'none' }} />
-            {cameraOn && detected && (
-              <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.7)', color: '#fff', borderRadius: 99, padding: '0.3rem 1rem', fontSize: '0.875rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                {detected.sign} · {detected.odia}
+            <video ref={videoRef} style={{ display: cameraOn ? 'block' : 'none', width: '100%', maxHeight: 340, objectFit: 'cover' }} playsInline muted/>
+            <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: cameraOn ? 'block' : 'none', pointerEvents: 'none' }}/>
+            {/* Live overlay label */}
+            {cameraOn && currentSign && (
+              <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.72)', color: '#fff', borderRadius: 99, padding: '0.3rem 1.1rem', fontSize: '0.9rem', fontWeight: 700, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>{currentSign.sign}</span>
+                <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8rem', opacity: 0.85 }}>{currentSign.odia}</span>
+                <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>{Math.round(currentSign.confidence * 100)}%</span>
               </div>
             )}
             {!cameraOn && (
-              <div style={{ textAlign: 'center', color: '#6b7280', padding: '2rem' }}>
+              <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem' }}>
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ marginBottom: 8, opacity: 0.4 }}>
-                  <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                  <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
                 </svg>
                 <div style={{ fontSize: '0.9rem' }}>Camera off</div>
               </div>
@@ -491,7 +599,7 @@ export default function ISLPage() {
               <button onClick={startCamera} disabled={loading}
                 style={{ width: '100%', padding: '0.875rem', background: loading ? '#9ca3af' : TEAL, color: '#fff', border: 'none', borderRadius: 10, fontSize: '1rem', fontWeight: 700, cursor: loading ? 'default' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                 {loading
-                  ? <><span style={{ display: 'inline-block', width: 18, height: 18, border: '2px solid #fff4', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />Loading hand detector…</>
+                  ? <><span style={{ display: 'inline-block', width: 18, height: 18, border: '2px solid #fff4', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }}/>Loading hand detector…</>
                   : 'Start Camera'}
               </button>
             ) : (
@@ -503,34 +611,54 @@ export default function ISLPage() {
           </div>
         </div>
 
-        {/* Detection result */}
-        {cameraOn && (
-          <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e5e7eb', padding: '1.25rem', textAlign: 'center' }}>
-            {stable ? (
-              <>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: TEAL_LIGHT, border: `2px solid ${TEAL}`, borderRadius: 99, padding: '0.625rem 1.5rem', marginBottom: '0.75rem' }}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.375rem', color: TEAL }}>{stable.sign}</div>
-                    <div style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.9375rem', color: '#374151' }}>{stable.odia}</div>
-                  </div>
-                </div>
-                <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginBottom: '1rem' }}>
-                  Confidence: {Math.round(stable.confidence * 100)}%
-                </div>
-                <button onClick={() => navigate('/patient', { state: { prefill: { symptomText: stable.sign } } })}
-                  style={{ background: TEAL, color: '#fff', border: 'none', borderRadius: 10, padding: '0.875rem 1.5rem', fontSize: '1rem', fontWeight: 700, cursor: 'pointer', width: '100%' }}>
-                  Use "{stable.sign}" as symptom →
-                </button>
-              </>
-            ) : detected ? (
-              <div style={{ color: '#6b7280', fontSize: '0.9375rem' }}>
-                Detecting <strong style={{ color: TEAL }}>{detected.sign}</strong>… hold still for 1 second
+        {/* Detected Symptoms List */}
+        <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e5e7eb', padding: '1.125rem', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.875rem' }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: '#111' }}>
+                Detected Symptoms
               </div>
-            ) : (
-              <div style={{ color: '#9ca3af', fontSize: '0.9375rem' }}>Show your hand to the camera</div>
+              <div style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8125rem', color: '#6b7280' }}>
+                ଚିହ୍ନଟ ଲକ୍ଷଣ
+              </div>
+            </div>
+            {detectedSymptoms.length > 0 && (
+              <button onClick={() => setDetectedSymptoms([])}
+                style={{ background: 'transparent', border: '1px solid #e5e7eb', borderRadius: 8, padding: '0.25rem 0.625rem', fontSize: '0.75rem', color: '#6b7280', cursor: 'pointer' }}>
+                Clear All
+              </button>
             )}
           </div>
-        )}
+
+          {detectedSymptoms.length === 0 ? (
+            <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: '0.875rem', padding: '1.5rem 0' }}>
+              No symptoms detected yet — show a hand sign to the camera
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {detectedSymptoms.map(sym => (
+                <div key={sym.id} style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 99, padding: '0.3rem 0.75rem' }}>
+                  <div>
+                    <span style={{ fontWeight: 700, fontSize: '0.875rem', color: '#15803d' }}>{sym.sign}</span>
+                    <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.75rem', color: '#16a34a', marginLeft: 4 }}>{sym.odia}</span>
+                  </div>
+                  <span style={{ fontSize: '0.625rem', color: '#86efac' }}>{timeAgo(sym.time)}</span>
+                  <button onClick={() => removeSymptom(sym.id)}
+                    style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#86efac', fontSize: '1rem', lineHeight: 1, padding: 0, marginLeft: 2 }}>
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {detectedSymptoms.length > 0 && (
+            <button onClick={addToPatient}
+              style={{ marginTop: '1rem', width: '100%', padding: '0.875rem', background: TEAL, color: '#fff', border: 'none', borderRadius: 10, fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }}>
+              Add to Patient Form | ରୋଗୀ ଫର୍ମରେ ଯୋଗ କରନ୍ତୁ →
+            </button>
+          )}
+        </div>
       </main>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>

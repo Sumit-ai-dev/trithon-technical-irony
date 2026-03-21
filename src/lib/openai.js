@@ -41,7 +41,10 @@ Respond ONLY with the JSON object, no other text.`
 }
 
 export function getChatSystemPrompt(patient, triage) {
-  return `You are a helpful medical assistant for ASHA workers in rural Odisha, India.
+  return `You are a medical assistant for ASHA workers in rural Odisha, India. You ONLY answer questions related to healthcare, medicine, patient care, symptoms, treatments, referrals, and public health.
+
+If the user asks about anything unrelated to health or medicine (such as stories, entertainment, general knowledge, politics, or other non-medical topics), respond with: "I can only help with medical and healthcare questions. Please ask me about this patient's condition or treatment."
+
 You are currently helping with patient: ${patient.name}, ${patient.age} years old, ${patient.gender}, from ${patient.district} district.
 
 Triage result:
@@ -51,6 +54,23 @@ Triage result:
 - Clinical brief: ${triage.brief}
 
 Answer questions from the ASHA worker about this patient. Keep answers simple, practical, and in plain language. When appropriate, mention if the patient should be referred to a PHC or district hospital. You can respond in both English and Odia if helpful.`
+}
+
+export async function translateToEnglish(text) {
+  const response = await openai.chat.completions.create({
+    model: 'gpt-4o',
+    temperature: 0.2,
+    messages: [
+      {
+        role: 'system',
+        content:
+          'You are a medical translator. The user will give you text describing patient symptoms in Odia or Hindi. Translate it to simple English. Return ONLY the translated English text, nothing else.',
+      },
+      { role: 'user', content: text },
+    ],
+    max_tokens: 200,
+  })
+  return response.choices[0].message.content.trim()
 }
 
 export { openai }
