@@ -42,6 +42,69 @@ import TriageCard from '../components/TriageCard.jsx'
 import Sidebar from '../components/Sidebar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 
+// ─── Duplicate-patient modal ──────────────────────────────────────────────────
+const SEV_STYLE = {
+  red:    { bg: '#FEF2F2', border: '#FCA5A5', text: '#C0392B' },
+  yellow: { bg: '#FFFBEB', border: '#FCD34D', text: '#B7791F' },
+  green:  { bg: '#ECFDF5', border: '#6EE7B7', text: '#1A6E5C' },
+}
+
+function DuplicateModal({ matches, onSelect, onNewPatient, onClose }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+      <div style={{ background: '#fff', borderRadius: 16, maxWidth: 480, width: '100%', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
+        <div style={{ padding: '1.25rem 1.25rem 0.75rem', borderBottom: '1px solid #e5e7eb' }}>
+          <div style={{ fontWeight: 700, fontSize: '1rem', color: '#111', fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+            ଏହି ରୋଗୀ ଆଗରୁ ଅଛନ୍ତି
+          </div>
+          <div style={{ fontSize: '0.875rem', color: '#6b7280', marginTop: 2 }}>Patient already exists — select or add new</div>
+        </div>
+        <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+          {matches.map(p => {
+            const last = p.triage_records?.[0]
+            const sev = last?.severity
+            const sc = SEV_STYLE[sev] || SEV_STYLE.green
+            const lastDate = last
+              ? new Date(last.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+              : null
+            return (
+              <button key={p.id} onClick={() => onSelect(p)}
+                style={{ width: '100%', padding: '0.875rem 1.25rem', border: 'none', borderBottom: '1px solid #f3f4f6', background: 'transparent', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '0.75rem' }}
+                onMouseEnter={e => e.currentTarget.style.background = '#f9fafb'}
+                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              >
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: '#111' }}>{p.name}</div>
+                  <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginTop: 2 }}>
+                    {[p.age && `${p.age} yrs`, p.gender, p.district].filter(Boolean).join(' · ')}
+                  </div>
+                  {lastDate && <div style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: 2 }}>Last visit: {lastDate}</div>}
+                </div>
+                {sev && (
+                  <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: 4, border: `1px solid ${sc.border}`, background: sc.bg, color: sc.text, flexShrink: 0 }}>
+                    {sev.toUpperCase()}
+                  </span>
+                )}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            )
+          })}
+        </div>
+        <div style={{ padding: '0.875rem 1.25rem', borderTop: '1px solid #e5e7eb', display: 'flex', gap: '0.625rem' }}>
+          <button onClick={onClose}
+            style={{ flex: 1, minHeight: 44, border: '1.5px solid #e5e7eb', background: '#fff', color: '#374151', borderRadius: 10, fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+            Cancel
+          </button>
+          <button onClick={onNewPatient}
+            style={{ flex: 1, minHeight: 44, border: 'none', background: '#0F6E56', color: '#fff', borderRadius: 10, fontWeight: 700, fontSize: '0.875rem', cursor: 'pointer', fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+            ନା, ନୂଆ ରୋଗୀ / New
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const ALL_DISTRICTS = [
   // High-risk (sickle cell priority) — listed first
   'Koraput',
@@ -87,6 +150,8 @@ export default function PatientFormPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const prefill = location.state?.prefill
+  const prefillPatientId = location.state?.patientId || null
+
   const { setPatientData, setTriageResult } = usePatient()
   const { result, loading: triageLoading, error: triageError, runTriage } = useTriage()
 
@@ -101,11 +166,16 @@ export default function PatientFormPage() {
   const [saving, setSaving] = useState(false)
   const [showResult, setShowResult] = useState(false)
   const [listening, setListening] = useState(false)
-  const [voiceLang, setVoiceLang] = useState('or-IN') // 'or-IN' | 'hi-IN' | 'en-IN'
+  const [voiceLang, setVoiceLang] = useState('or-IN')
   const [interimText, setInterimText] = useState('')
   const [translating, setTranslating] = useState(false)
   const [voiceError, setVoiceError] = useState('')
   const recognitionRef = useRef(null)
+
+  // Deduplication state
+  const [duplicateMatches, setDuplicateMatches] = useState(null)
+  const [resolvedPatientId, setResolvedPatientId] = useState(prefillPatientId)
+  const pendingRef = useRef(null) // { patientObj, triaged }
 
   const LANG_LABELS = {
     'or-IN': { speak: 'ଲକ୍ଷଣ କୁହନ୍ତୁ', recording: 'ଶୁଣୁଛି… କହନ୍ତୁ', translating: 'ଅନୁବାଦ ହେଉଛି…' },
@@ -175,23 +245,55 @@ export default function PatientFormPage() {
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
+  // ── helpers ──────────────────────────────────────────────────────────────
+
+  async function createNewPatient(patientObj) {
+    const { data, error } = await supabase
+      .from('patients')
+      .insert({ name: patientObj.name, age: patientObj.age, gender: patientObj.gender, district: patientObj.district })
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  }
+
+  async function saveRecord(patientId, patientObj, triaged) {
+    setSaving(true)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error } = await supabase.from('triage_records').insert({
+        user_id:          user?.id,
+        patient_id:       patientId,
+        patient_name:     patientObj.name,
+        age:              patientObj.age,
+        gender:           patientObj.gender,
+        district:         patientObj.district,
+        symptom_text:     patientObj.symptomText,
+        severity:         triaged.severity,
+        symptoms:         triaged.symptoms,
+        sickle_cell_risk: triaged.sickle_cell_risk,
+        brief:            triaged.brief,
+      })
+      if (error) throw error
+    } catch (err) {
+      setSaveError('Record could not be saved: ' + (err.message || ''))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // ── submit ────────────────────────────────────────────────────────────────
+
   async function handleSubmit(e) {
     e.preventDefault()
     setSaveError('')
     setShowResult(false)
 
-    // Basic validation
     if (!form.name.trim() || !form.age || !form.gender || !form.district || !form.symptomText.trim()) {
       setSaveError('Please fill in all fields before analyzing.')
       return
     }
 
-    const triaged = await runTriage(form.symptomText, form.district)
-    if (!triaged) return // error handled by hook
-
-    setShowResult(true)
-
-    // Persist to context
     const patientObj = {
       name: form.name.trim(),
       age: parseInt(form.age, 10),
@@ -199,36 +301,80 @@ export default function PatientFormPage() {
       district: form.district,
       symptomText: form.symptomText.trim(),
     }
+
+    // STEP 1: Check for duplicates before triage (only when patient not already resolved)
+    if (!resolvedPatientId) {
+      const { data: existing } = await supabase
+        .from('patients')
+        .select('*, triage_records(id, severity, brief, created_at)')
+        .ilike('name', form.name.trim())
+        .eq('district', form.district)
+        .limit(5)
+
+      const matches = existing || []
+
+      if (matches.length > 0) {
+        // Sort each patient's triage records newest-first
+        matches.forEach(p => {
+          p.triage_records?.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        })
+
+        // Run triage in parallel while user picks from modal
+        const triagedPromise = runTriage(form.symptomText, form.district)
+        const triaged = await triagedPromise
+        if (!triaged) return
+
+        setPatientData(patientObj)
+        setTriageResult(triaged)
+        setShowResult(true)
+
+        // Store pending save; modal callbacks will finish it
+        pendingRef.current = { patientObj, triaged }
+        setDuplicateMatches(matches)
+        return
+      }
+    }
+
+    // No duplicate found (or patient already resolved) — run triage and save
+    const triaged = await runTriage(form.symptomText, form.district)
+    if (!triaged) return
+
     setPatientData(patientObj)
     setTriageResult(triaged)
+    setShowResult(true)
 
-    // Save to Supabase
-    setSaving(true)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      const { error } = await supabase.from('triage_records').insert({
-        user_id: user?.id,
-        patient_name: patientObj.name,
-        age: patientObj.age,
-        gender: patientObj.gender,
-        district: patientObj.district,
-        symptom_text: patientObj.symptomText,
-        severity: triaged.severity,
-        symptoms: triaged.symptoms,
-        sickle_cell_risk: triaged.sickle_cell_risk,
-        brief: triaged.brief,
-      })
-      if (error) throw error
-    } catch (err) {
-      setSaveError('Record could not be saved to database: ' + (err.message || ''))
-    } finally {
-      setSaving(false)
+    let pid = resolvedPatientId
+    if (!pid) {
+      try {
+        const np = await createNewPatient(patientObj)
+        pid = np.id
+        setResolvedPatientId(pid)
+      } catch (err) {
+        setSaveError('Could not create patient record: ' + (err.message || ''))
+        return
+      }
     }
+    await saveRecord(pid, patientObj, triaged)
   }
 
-  async function handleLogout() {
-    await supabase.auth.signOut()
-    navigate('/')
+  // Modal callbacks
+  async function handleSelectExisting(patient) {
+    setDuplicateMatches(null)
+    const { patientObj, triaged } = pendingRef.current
+    setResolvedPatientId(patient.id)
+    await saveRecord(patient.id, patientObj, triaged)
+  }
+
+  async function handleForceNew() {
+    setDuplicateMatches(null)
+    const { patientObj, triaged } = pendingRef.current
+    try {
+      const np = await createNewPatient(patientObj)
+      setResolvedPatientId(np.id)
+      await saveRecord(np.id, patientObj, triaged)
+    } catch (err) {
+      setSaveError('Could not create patient record: ' + (err.message || ''))
+    }
   }
 
   function handleGoToChat() {
@@ -238,6 +384,16 @@ export default function PatientFormPage() {
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--color-bg)', display: 'flex', flexDirection: 'column', paddingBottom: 60 }}>
       <Sidebar />
+
+      {duplicateMatches && (
+        <DuplicateModal
+          matches={duplicateMatches}
+          onSelect={handleSelectExisting}
+          onNewPatient={handleForceNew}
+          onClose={() => setDuplicateMatches(null)}
+        />
+      )}
+
       {/* Header */}
       <header className="page-header" style={{ maxWidth: '100%', paddingLeft: '4rem' }}>
         <div className="page-header-title">
@@ -342,7 +498,7 @@ export default function PatientFormPage() {
           </div>
 
           {/* Visit History */}
-          {form.name.trim().length >= 3 && <VisitHistory name={form.name} />}
+          {form.name.trim().length >= 3 && <VisitHistory name={form.name} patientId={resolvedPatientId} />}
 
           {/* Symptoms */}
           <div className="form-group">
@@ -579,24 +735,18 @@ export default function PatientFormPage() {
   )
 }
 
-function VisitHistory({ name }) {
+function VisitHistory({ name, patientId }) {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (!name || name.trim().length < 3) return
     setLoading(true)
-    supabase
-      .from('triage_records')
-      .select('id, severity, brief, created_at, district, symptoms')
-      .ilike('patient_name', `%${name.trim()}%`)
-      .order('created_at', { ascending: false })
-      .limit(5)
-      .then(({ data }) => {
-        setRecords(data || [])
-        setLoading(false)
-      })
-  }, [name])
+    const q = patientId
+      ? supabase.from('triage_records').select('id, severity, brief, created_at, district').eq('patient_id', patientId).order('created_at', { ascending: false }).limit(3)
+      : supabase.from('triage_records').select('id, severity, brief, created_at, district').ilike('patient_name', `%${name.trim()}%`).order('created_at', { ascending: false }).limit(3)
+    q.then(({ data }) => { setRecords(data || []); setLoading(false) })
+  }, [name, patientId])
 
   if (loading) return <div style={{ padding: '0.75rem 0', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>Loading history…</div>
   if (!records.length) return null
