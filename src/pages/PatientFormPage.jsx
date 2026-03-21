@@ -37,6 +37,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { usePatient } from '../context/PatientContext.jsx'
 import { useTriage } from '../hooks/useTriage'
+import { translateToEnglish } from '../lib/openai'
 import TriageCard from '../components/TriageCard.jsx'
 import Sidebar from '../components/Sidebar.jsx'
 
@@ -93,31 +94,70 @@ export default function PatientFormPage() {
     age: prefill?.age || '',
     gender: prefill?.gender || '',
     district: prefill?.district || '',
-    symptomText: '',
+    symptomText: prefill?.symptomText || '',
   })
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
   const [showResult, setShowResult] = useState(false)
   const [listening, setListening] = useState(false)
+  const [voiceLang, setVoiceLang] = useState('or-IN') // 'or-IN' | 'hi-IN' | 'en-IN'
+  const [interimText, setInterimText] = useState('')
+  const [translating, setTranslating] = useState(false)
   const [voiceError, setVoiceError] = useState('')
   const recognitionRef = useRef(null)
 
+  const LANG_LABELS = {
+    'or-IN': { speak: 'ଲକ୍ଷଣ କୁହନ୍ତୁ', recording: 'ଶୁଣୁଛି… କହନ୍ତୁ', translating: 'ଅନୁବାଦ ହେଉଛି…' },
+    'hi-IN': { speak: 'लक्षण बताएं', recording: 'सुन रहा हूँ… बोलिए', translating: 'अनुवाद हो रहा है…' },
+    'en-IN': { speak: 'Speak symptoms', recording: 'Listening… speak now', translating: null },
+  }
+
   function startVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SR) { setVoiceError('Voice input not supported. Please use Chrome.'); return }
+    if (!SR) {
+      setVoiceError('Voice input not supported on this browser. Please type symptoms manually.')
+      return
+    }
     setVoiceError('')
+    setInterimText('')
     const rec = new SR()
-    rec.lang = 'en-IN'
-    rec.continuous = true
-    rec.interimResults = false
+    rec.lang = voiceLang
+    rec.continuous = false
+    rec.interimResults = true
     rec.onstart = () => setListening(true)
-    rec.onend = () => setListening(false)
-    rec.onerror = () => { setListening(false); setVoiceError('Could not hear you. Try again.') }
-    rec.onresult = (e) => {
-      const transcript = Array.from(e.results)
-        .map(r => r[0].transcript)
-        .join(' ')
-      setForm(prev => ({ ...prev, symptomText: prev.symptomText ? prev.symptomText + ' ' + transcript : transcript }))
+    rec.onend = () => { setListening(false); setInterimText('') }
+    rec.onerror = (e) => {
+      setListening(false)
+      setInterimText('')
+      if (e.error === 'language-not-supported') {
+        setVoiceError('Odia voice not supported in this browser. Try Chrome on Android.')
+      } else if (e.error === 'no-speech') {
+        setVoiceError('No speech detected. Please try again.')
+      } else {
+        setVoiceError('Voice not detected. Please try again.')
+      }
+    }
+    rec.onresult = async (e) => {
+      const results = Array.from(e.results)
+      const interim = results.filter(r => !r.isFinal).map(r => r[0].transcript).join('')
+      const final = results.filter(r => r.isFinal).map(r => r[0].transcript).join(' ')
+      setInterimText(interim)
+      if (final) {
+        setInterimText('')
+        if (voiceLang === 'or-IN' || voiceLang === 'hi-IN') {
+          setTranslating(true)
+          try {
+            const english = await translateToEnglish(final)
+            setForm(prev => ({ ...prev, symptomText: prev.symptomText ? prev.symptomText + ' ' + english : english }))
+          } catch {
+            setForm(prev => ({ ...prev, symptomText: prev.symptomText ? prev.symptomText + ' ' + final : final }))
+          } finally {
+            setTranslating(false)
+          }
+        } else {
+          setForm(prev => ({ ...prev, symptomText: prev.symptomText ? prev.symptomText + ' ' + final : final }))
+        }
+      }
     }
     recognitionRef.current = rec
     rec.start()
@@ -126,6 +166,7 @@ export default function PatientFormPage() {
   function stopVoice() {
     recognitionRef.current?.stop()
     setListening(false)
+    setInterimText('')
   }
 
   function handleChange(e) {
@@ -319,12 +360,9 @@ export default function PatientFormPage() {
             />
           </div>
 
-          {/* Voice Input — real Web Speech API */}
+          {/* Voice Input — Odia / Hindi / English */}
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.875rem',
               background: listening ? 'rgba(231,76,60,0.05)' : 'var(--color-bg)',
               borderRadius: 'var(--radius-sm)',
               padding: '0.875rem 1rem',
@@ -333,47 +371,122 @@ export default function PatientFormPage() {
               transition: 'border-color 0.2s, background 0.2s',
             }}
           >
-            <button
-              type="button"
-              onClick={listening ? stopVoice : startVoice}
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: '50%',
-                background: listening ? '#e74c3c' : '#f39c12',
-                color: '#fff',
-                fontSize: '1.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                border: 'none',
-                cursor: 'pointer',
-                flexShrink: 0,
-                boxShadow: listening
-                  ? '0 0 0 6px rgba(231,76,60,0.2)'
-                  : '0 2px 8px rgba(243,156,18,0.4)',
-                animation: listening ? 'pulse 1.2s ease-in-out infinite' : 'none',
-                transition: 'background 0.2s, box-shadow 0.2s',
-              }}
-              aria-label={listening ? 'Stop voice input' : 'Start voice input'}
-            >
-              {listening ? '⏹' : '🎤'}
-            </button>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: listening ? 'var(--color-red)' : 'var(--color-text)' }}>
-                {listening ? 'Listening… speak now' : 'Voice Input'}
-              </div>
-              <div style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-                {listening ? 'ଶୁଣୁଛି… କହନ୍ତୁ' : 'ଭଏସ ଇନପୁଟ'}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: listening ? 'var(--color-red)' : 'var(--color-text-muted)', marginTop: 2 }}>
-                {listening ? 'Click ⏹ to stop' : 'Click 🎤 to describe symptoms by voice'}
+            {/* Language selector — always visible */}
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              {[
+                { code: 'or-IN', label: 'ଓଡ଼ିଆ' },
+                { code: 'hi-IN', label: 'हिंदी' },
+                { code: 'en-IN', label: 'English' },
+              ].map(({ code, label }) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => { if (!listening) setVoiceLang(code) }}
+                  style={{
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: 20,
+                    border: '1.5px solid',
+                    borderColor: voiceLang === code ? '#0F6E56' : 'var(--color-border)',
+                    background: voiceLang === code ? '#0F6E56' : 'transparent',
+                    color: voiceLang === code ? '#fff' : 'var(--color-text)',
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    cursor: listening ? 'default' : 'pointer',
+                    opacity: listening && voiceLang !== code ? 0.4 : 1,
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+              <button
+                type="button"
+                onClick={listening ? stopVoice : startVoice}
+                disabled={translating}
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: '50%',
+                  background: listening ? '#e74c3c' : '#f39c12',
+                  color: '#fff',
+                  fontSize: '1.4rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: 'none',
+                  cursor: translating ? 'default' : 'pointer',
+                  flexShrink: 0,
+                  boxShadow: listening
+                    ? '0 0 0 6px rgba(231,76,60,0.2)'
+                    : '0 2px 8px rgba(243,156,18,0.4)',
+                  animation: listening ? 'pulse 1.2s ease-in-out infinite' : 'none',
+                  transition: 'background 0.2s, box-shadow 0.2s',
+                  opacity: translating ? 0.6 : 1,
+                }}
+                aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+              >
+                {listening ? '⏹' : '🎤'}
+              </button>
+
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: listening ? 'var(--color-red)' : 'var(--color-text)' }}>
+                  {translating
+                    ? (LANG_LABELS[voiceLang].translating || 'Translating…')
+                    : listening
+                      ? LANG_LABELS[voiceLang].recording
+                      : LANG_LABELS[voiceLang].speak}
+                </div>
+                {interimText && (
+                  <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', marginTop: 2, fontStyle: 'italic' }}>
+                    {interimText}
+                  </div>
+                )}
+                {!listening && !translating && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: 2 }}>
+                    {voiceLang !== 'en-IN'
+                      ? 'Auto-translated to English for triage'
+                      : 'Click 🎤 to describe symptoms by voice'}
+                  </div>
+                )}
+                {listening && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-red)', marginTop: 2 }}>
+                    Click ⏹ to stop
+                  </div>
+                )}
               </div>
             </div>
           </div>
           {voiceError && (
             <div className="alert alert-error" style={{ marginBottom: '1rem' }}>⚠ {voiceError}</div>
           )}
+
+          {/* ISL Mode button */}
+          <button
+            type="button"
+            onClick={() => navigate('/isl')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              background: 'transparent',
+              border: '1.5px solid #0F6E56',
+              color: '#0F6E56',
+              borderRadius: 10,
+              padding: '0.625rem 1rem',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              marginBottom: '1.25rem',
+              width: '100%',
+              justifyContent: 'center',
+            }}
+          >
+            🤟 ISL Mode — Use Hand Signs
+            <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8125rem' }}>/ ସାଙ୍କେତିକ ଭାଷା</span>
+          </button>
 
           {/* Errors */}
           {(triageError || saveError) && (
