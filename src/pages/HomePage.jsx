@@ -13,7 +13,8 @@ const ALL_DISTRICTS = [
 
 const SEVERITY_ORDER = { red: 0, yellow: 1, green: 2 }
 const PAGE_SIZE = 20
-const TEAL = '#0F6E56'
+const TEAL = '#1A6E5C'   // eSanjeevani teal-green
+const BLUE_BG = '#E8F4F8' // eSanjeevani light blue background
 
 function timeAgo(iso) {
   const diff = Date.now() - new Date(iso).getTime()
@@ -124,10 +125,18 @@ export default function HomePage() {
     navigate('/patient', { state: { prefill: { name: r.patient_name, age: r.age, gender: r.gender, district: r.district } } })
   }
 
+  async function handleDelete(e, id) {
+    e.stopPropagation()
+    if (!window.confirm('Delete this patient record? This cannot be undone.')) return
+    await supabase.from('triage_records').delete().eq('id', id)
+    setRecords(prev => prev.filter(r => r.id !== id))
+    setTotalCount(prev => prev - 1)
+  }
+
   const visibleRecords = records.slice(0, showCount)
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#f7f9f8', display: 'flex', flexDirection: 'column', paddingBottom: 60 }}>
+    <div style={{ minHeight: '100dvh', background: BLUE_BG, display: 'flex', flexDirection: 'column', paddingBottom: 60 }}>
       <Sidebar />
 
       {/* Header */}
@@ -151,14 +160,14 @@ export default function HomePage() {
         </button>
       </header>
 
-      <main style={{ flex: 1, padding: '1rem 1rem 1.5rem', maxWidth: 1100, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '1rem 1.25rem 1.5rem', maxWidth: 1100, width: '100%', margin: '0 auto' }}>
 
         {/* Today's summary bar */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
           {[
             { sev: 'red',    label: 'ଜରୁରୀ',   sub: 'Emergency',  accent: '#C0392B', count: todayCounts.red },
             { sev: 'yellow', label: 'ମଧ୍ୟମ',   sub: 'Moderate',   accent: '#B7791F', count: todayCounts.yellow },
-            { sev: 'green',  label: 'ସ୍ଥିର',    sub: 'Stable',     accent: '#276749', count: todayCounts.green },
+            { sev: 'green',  label: 'ସ୍ଥିର',    sub: 'Stable',     accent: '#1A6E5C', count: todayCounts.green },
           ].map(item => (
             <button key={item.sev}
               onClick={() => setActiveTab(item.sev.toUpperCase())}
@@ -262,53 +271,70 @@ export default function HomePage() {
           {visibleRecords.map(r => {
             const isRed = r.severity === 'red'
             const isYellow = r.severity === 'yellow'
-            const severityDot = isRed ? '#C0392B' : isYellow ? '#B7791F' : '#276749'
+            const severityDot = isRed ? '#C0392B' : isYellow ? '#B7791F' : '#1A6E5C'
+            const severityLabel = isRed ? 'Emergency' : isYellow ? 'Moderate' : 'Stable'
             return (
-              <button key={r.id} onClick={() => handlePatientClick(r)}
+              <div key={r.id}
                 style={{
-                  textAlign: 'left', width: '100%', cursor: 'pointer',
                   background: '#fff',
-                  border: '1px solid #e5e7eb',
-                  borderLeft: isRed ? '5px solid #C0392B' : '1px solid #e5e7eb',
-                  borderRadius: 10, padding: '0.875rem',
+                  border: '1px solid #d1e8e2',
+                  borderLeft: isRed ? '5px solid #C0392B' : `5px solid ${isYellow ? '#B7791F' : '#1A6E5C'}`,
+                  borderRadius: 10, padding: '1rem',
                   transition: 'box-shadow 0.15s',
                   position: 'relative',
+                  boxShadow: '0 1px 3px rgba(26,110,92,0.06)',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}
-                onMouseLeave={e => { e.currentTarget.style.boxShadow = 'none' }}
+                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 12px rgba(26,110,92,0.12)' }}
+                onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 1px 3px rgba(26,110,92,0.06)' }}
               >
-                {/* URGENT label for red — top right */}
-                {isRed && (
-                  <div style={{ position: 'absolute', top: 10, right: 10, background: '#C0392B', color: '#fff', borderRadius: 4, padding: '0.15rem 0.5rem', fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.04em' }}>
-                    URGENT
+                {/* Top row: name + delete */}
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
+                  <button onClick={() => handlePatientClick(r)}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', flex: 1 }}
+                  >
+                    <div style={{ width: 9, height: 9, borderRadius: '50%', background: severityDot, flexShrink: 0 }} />
+                    <span style={{ fontWeight: 700, fontSize: '1rem', color: '#111' }}>{r.patient_name}</span>
+                  </button>
+                  <button onClick={(e) => handleDelete(e, r.id)}
+                    title="Delete record"
+                    style={{ background: 'transparent', border: '1px solid #e5e7eb', borderRadius: 6, padding: '0.2rem 0.5rem', cursor: 'pointer', color: '#9ca3af', fontSize: '0.75rem', flexShrink: 0, marginLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: 3, transition: 'all 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; e.currentTarget.style.borderColor = '#FCA5A5' }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.borderColor = '#e5e7eb' }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                    Delete
+                  </button>
+                </div>
+
+                {/* Clickable body */}
+                <button onClick={() => handlePatientClick(r)}
+                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', width: '100%' }}
+                >
+                  {/* Severity pill + meta */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: severityDot, background: `${severityDot}15`, border: `1px solid ${severityDot}40`, borderRadius: 4, padding: '0.1rem 0.4rem', letterSpacing: '0.04em' }}>
+                      {severityLabel.toUpperCase()}
+                    </span>
+                    <span style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
+                      {[r.age && `${r.age} yrs`, r.gender, r.district].filter(Boolean).join(' · ')}
+                    </span>
                   </div>
-                )}
 
-                {/* Name + severity dot */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', paddingRight: isRed ? '4.5rem' : 0 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: severityDot, flexShrink: 0 }} />
-                  <span style={{ fontWeight: 700, fontSize: '1rem', color: '#111' }}>{r.patient_name}</span>
-                </div>
+                  {/* Brief */}
+                  {(r.brief || r.symptom_text) && (
+                    <div style={{ fontSize: '0.8125rem', color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.375rem' }}>
+                      {r.brief || r.symptom_text}
+                    </div>
+                  )}
 
-                {/* Meta */}
-                <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginBottom: '0.375rem', display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
-                  {r.age && <span>{r.age} yrs</span>}
-                  {r.gender && <span>· {r.gender}</span>}
-                  {r.district && <span>· 📍 {r.district}</span>}
-                </div>
-
-                {/* Brief */}
-                {(r.brief || r.symptom_text) && (
-                  <div style={{ fontSize: '0.8125rem', color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.375rem', opacity: 0.85 }}>
-                    {r.brief || r.symptom_text}
+                  {/* Time */}
+                  <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+                    {timeAgo(r.created_at)}
                   </div>
-                )}
-
-                {/* Time ago */}
-                <div style={{ fontSize: '0.75rem', color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  🕐 {timeAgo(r.created_at)}
-                </div>
-              </button>
+                </button>
+              </div>
             )
           })}
         </div>
