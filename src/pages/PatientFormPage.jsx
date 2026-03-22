@@ -37,8 +37,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { usePatient } from '../context/PatientContext.jsx'
 import { useTriage } from '../hooks/useTriage'
-import { translateToEnglish } from '../lib/openai'
-import TriageCard from '../components/TriageCard.jsx'
+import { translateToEnglish, openai } from '../lib/openai'
 import Sidebar from '../components/Sidebar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 
@@ -199,6 +198,41 @@ export default function PatientFormPage() {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Precautions state
+  const [precautionData, setPrecautionData] = useState(null)
+  const [precautionLoading, setPrecautionLoading] = useState(false)
+
+  async function fetchPrecautions(triaged, district) {
+    setPrecautionLoading(true)
+    try {
+      const resp = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          {
+            role: 'system',
+            content: `You are a rural healthcare assistant for Odisha.
+Given a triage result, provide exactly 3 short precautions in simple language that an ASHA worker can follow right now.
+Each precaution must be under 10 words.
+Return ONLY valid JSON: {"precautions":["precaution 1","precaution 2","precaution 3"],"priority":"immediate|within_hours|monitor_at_home"}`,
+          },
+          {
+            role: 'user',
+            content: `Severity: ${triaged.severity}\nSymptoms: ${(triaged.symptoms || []).join(', ')}\nDistrict: ${district}\nSickle cell risk: ${triaged.sickle_cell_risk}`,
+          },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.3,
+        max_tokens: 200,
+      })
+      const parsed = JSON.parse(resp.choices[0].message.content)
+      setPrecautionData(parsed)
+    } catch {
+      setPrecautionData(null)
+    } finally {
+      setPrecautionLoading(false)
+    }
+  }
+
   const LANG_LABELS = {
     'or-IN': { speak: 'ଲକ୍ଷଣ କୁହନ୍ତୁ', recording: 'ଶୁଣୁଛି… କହନ୍ତୁ', translating: 'ଅନୁବାଦ ହେଉଛି…' },
     'hi-IN': { speak: 'लक्षण बताएं', recording: 'सुन रहा हूँ… बोलिए', translating: 'अनुवाद हो रहा है…' },
@@ -350,6 +384,7 @@ export default function PatientFormPage() {
         setPatientData(patientObj)
         setTriageResult(triaged)
         setShowResult(true)
+        fetchPrecautions(triaged, form.district)
 
         // Store pending save; modal callbacks will finish it
         pendingRef.current = { patientObj, triaged }
@@ -365,6 +400,7 @@ export default function PatientFormPage() {
     setPatientData(patientObj)
     setTriageResult(triaged)
     setShowResult(true)
+    fetchPrecautions(triaged, form.district)
 
     let pid = resolvedPatientId
     if (!pid) {
@@ -707,11 +743,10 @@ export default function PatientFormPage() {
         {/* Triage Result */}
         {showResult && result && (
           <div style={{ marginTop: '1.5rem' }}>
-            <TriageCard
-              severity={result.severity}
-              symptoms={result.symptoms}
-              sickle_cell_risk={result.sickle_cell_risk}
-              brief={result.brief}
+            <TriageResultCard
+              result={result}
+              precautionData={precautionData}
+              precautionLoading={precautionLoading}
             />
 
             {/* Sickle cell warning */}
@@ -747,6 +782,123 @@ export default function PatientFormPage() {
         )}
       </main>
       <BottomNav />
+    </div>
+  )
+}
+
+// ─── Precaution bullet emoji helper ──────────────────────────────────────────
+function precautionEmoji(text) {
+  const t = text.toLowerCase()
+  if (/water|fluid|ors|drink/.test(t))                     return '💧'
+  if (/rest|sleep|lie|lying/.test(t))                      return '🛏'
+  if (/hospital|refer|phc|doctor|clinic/.test(t))          return '🏥'
+  if (/medicine|tablet|dose|drug|paracetamol/.test(t))     return '💊'
+  if (/food|eat|feed|nutrition|diet/.test(t))              return '🥗'
+  if (/blood|test|sample|screen/.test(t))                  return '🩸'
+  return '⚠'
+}
+
+// ─── Precaution Odia translations (approximate) ──────────────────────────────
+const ODIA_MAP = {
+  '💧': 'ପ୍ରଚୁର ପାଣି ଓ ORS ଦିଅନ୍ତୁ',
+  '🛏': 'ରୋଗୀଙ୍କୁ ବିଶ୍ରାମ ଦିଅନ୍ତୁ',
+  '🏥': 'ନିକଟ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ରକୁ ପଠାନ୍ତୁ',
+  '💊': 'ଡାକ୍ତରଙ୍କ ପରାମର୍ଶ ଅନୁଯାୟୀ ଔଷଧ ଦିଅନ୍ତୁ',
+  '🥗': 'ହାଲୁକା ଖାଦ୍ୟ ଦିଅନ୍ତୁ',
+  '🩸': 'ରକ୍ତ ପରୀକ୍ଷା କରାନ୍ତୁ',
+  '⚠': 'ସତର୍କ ରୁହନ୍ତୁ ଓ ନଜର ରଖନ୍ତୁ',
+}
+
+// ─── Expanded Triage Result Card with Precautions ────────────────────────────
+function TriageResultCard({ result, precautionData, precautionLoading }) {
+  const sev = result.severity?.toLowerCase()
+  const cardBg    = sev === 'red' ? '#FEF2F2' : sev === 'yellow' ? '#FFFBEB' : '#F0FDF4'
+  const cardBorder= sev === 'red' ? '#FCA5A5' : sev === 'yellow' ? '#FCD34D' : '#86EFAC'
+  const sevColor  = sev === 'red' ? '#C0392B' : sev === 'yellow' ? '#B7791F' : '#166534'
+  const sevIcon   = sev === 'red' ? '!' : sev === 'yellow' ? '⚠' : '✓'
+
+  const priority = precautionData?.priority
+  const priorityConfig = {
+    immediate:       { bg: '#FEF2F2', border: '#FCA5A5', color: '#C0392B', label: '🚨 ତୁରନ୍ତ ଧ୍ୟାନ ଦରକାର / Immediate Attention' },
+    within_hours:    { bg: '#FFF7ED', border: '#FED7AA', color: '#C2410C', label: '⏰ ୨୪ ଘଣ୍ଟା ଭିତରେ / Within 24 Hours' },
+    monitor_at_home: { bg: '#F0FDF4', border: '#86EFAC', color: '#166534', label: '🏠 ଘରେ ନଜର ରଖନ୍ତୁ / Monitor at Home' },
+  }
+  const pc = priorityConfig[priority] || null
+
+  return (
+    <div style={{ background: cardBg, border: `2px solid ${cardBorder}`, borderRadius: 14, overflow: 'hidden' }}>
+
+      {/* Priority badge */}
+      {pc && (
+        <div style={{ background: pc.bg, borderBottom: `1px solid ${pc.border}`, padding: '0.625rem 1rem', fontWeight: 700, fontSize: '0.875rem', color: pc.color, fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+          {pc.label}
+        </div>
+      )}
+
+      {/* Severity header */}
+      <div style={{ padding: '1rem 1rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ width: 40, height: 40, borderRadius: '50%', background: sevColor, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.25rem', flexShrink: 0 }}>
+          {sevIcon}
+        </div>
+        <div>
+          <div style={{ fontWeight: 800, fontSize: '1.25rem', color: sevColor }}>{sev === 'red' ? 'Emergency' : sev === 'yellow' ? 'Moderate' : 'Stable'}</div>
+          <div style={{ fontSize: '0.9375rem', color: sevColor, opacity: 0.8, fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+            {sev === 'red' ? 'ଜରୁରୀ' : sev === 'yellow' ? 'ମଧ୍ୟମ' : 'ସ୍ଥିର'}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '0 1rem 1rem' }}>
+        {/* Clinical summary */}
+        {result.brief && (
+          <div style={{ background: 'rgba(255,255,255,0.7)', borderLeft: `3px solid ${sevColor}`, borderRadius: 6, padding: '0.625rem 0.75rem', marginBottom: '0.875rem' }}>
+            <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: sevColor, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Clinical Summary</div>
+            <div style={{ fontSize: '0.875rem', color: '#374151', lineHeight: 1.5 }}>{result.brief}</div>
+          </div>
+        )}
+
+        {/* Symptoms */}
+        {result.symptoms?.length > 0 && (
+          <div style={{ marginBottom: '0.875rem' }}>
+            <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: sevColor, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.375rem', fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+              Identified Symptoms / ଚିହ୍ନଟ ଲକ୍ଷଣ
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem' }}>
+              {result.symptoms.map((s, i) => (
+                <span key={i} style={{ fontSize: '0.8125rem', padding: '0.2rem 0.625rem', borderRadius: 20, border: `1px solid ${cardBorder}`, background: 'rgba(255,255,255,0.6)', color: sevColor }}>
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Precautions section */}
+        <div style={{ borderTop: `1px solid ${cardBorder}`, paddingTop: '0.875rem' }}>
+          <div style={{ fontSize: '0.6875rem', fontWeight: 700, color: sevColor, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.625rem', fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+            ⚠ ସତର୍କତା / Precautions
+          </div>
+          {precautionLoading && (
+            <div style={{ fontSize: '0.8125rem', color: '#9ca3af', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ display: 'inline-block', width: 14, height: 14, border: '2px solid #d1d5db', borderTopColor: sevColor, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+              Loading precautions…
+            </div>
+          )}
+          {!precautionLoading && precautionData?.precautions?.map((p, i) => {
+            const emoji = precautionEmoji(p)
+            const odiaHint = ODIA_MAP[emoji]
+            return (
+              <div key={i} style={{ marginBottom: '0.625rem', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
+                <span style={{ fontSize: '1.1rem', flexShrink: 0, lineHeight: 1.4 }}>{emoji}</span>
+                <div>
+                  <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#1f2937', lineHeight: 1.4 }}>{p}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: 1, fontFamily: "'Noto Sans Oriya', sans-serif" }}>{odiaHint}</div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
     </div>
   )
 }
