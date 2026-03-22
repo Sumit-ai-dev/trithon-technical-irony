@@ -75,8 +75,11 @@ function DuplicateModal({ matches, onSelect, onNewPatient, onClose }) {
               >
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: '#111' }}>{p.name}</div>
-                  <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginTop: 2 }}>
-                    {[p.age && `${p.age} yrs`, p.gender, p.district].filter(Boolean).join(' · ')}
+                  <div style={{ fontSize: '0.8125rem', color: '#374151', marginTop: 4, fontFamily: "'Noto Sans Oriya', sans-serif" }}>
+                    ନାମ: {p.name} | ବୟସ: {p.age} | ଜିଲ୍ଲା: {p.district}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: 2 }}>
+                    {p.gender && `${p.gender} · `}{p.triage_records?.length || 0} visit{p.triage_records?.length !== 1 ? 's' : ''}
                   </div>
                   {lastDate && <div style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: 2 }}>Last visit: {lastDate}</div>}
                 </div>
@@ -306,9 +309,10 @@ export default function PatientFormPage() {
     if (!resolvedPatientId) {
       const { data: existing } = await supabase
         .from('patients')
-        .select('*, triage_records(id, severity, brief, created_at)')
+        .select('*, triage_records(id, severity, brief, created_at, district)')
         .ilike('name', form.name.trim())
         .eq('district', form.district)
+        .eq('age', parseInt(form.age, 10))
         .limit(5)
 
       const matches = existing || []
@@ -497,8 +501,8 @@ export default function PatientFormPage() {
             )}
           </div>
 
-          {/* Visit History */}
-          {form.name.trim().length >= 3 && <VisitHistory name={form.name} patientId={resolvedPatientId} />}
+          {/* Visit History — only show when patient is positively identified (name+age+district matched) */}
+          {resolvedPatientId && <VisitHistory name={form.name} patientId={resolvedPatientId} />}
 
           {/* Symptoms */}
           <div className="form-group">
@@ -711,13 +715,6 @@ export default function PatientFormPage() {
 
             {!saving && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', marginTop: '1rem' }}>
-                <button
-                  type="button"
-                  onClick={() => window.open('https://esanjeevaniopd.in', '_blank')}
-                  style={{ minHeight: 48, padding: '0 1.25rem', background: '#fff', border: '2px solid #0F6E56', color: '#0F6E56', borderRadius: 10, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                >
-                  📞 eSanjeevani କଲ କରନ୍ତୁ
-                </button>
                 <button
                   type="button"
                   onClick={handleGoToChat}
