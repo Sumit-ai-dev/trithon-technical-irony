@@ -250,7 +250,7 @@ export default function DMODashboardPage() {
     if (!leafletLoaded || !mapRef.current || mapInstanceRef.current) return
     const L = window.L
     const map = L.map(mapRef.current, { zoomControl: true }).setView([20.9517, 85.0985], 7)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
       attribution: '© CartoDB',
       subdomains: 'abcd',
       maxZoom: 19,
@@ -307,13 +307,15 @@ export default function DMODashboardPage() {
   const maxSymptom = symptomChart.length > 0 ? symptomChart[0].count : 1
 
   const cardStyle = {
-    background: '#1e293b',
+    background: '#fff',
     borderRadius: '12px',
     padding: '1.25rem',
+    border: '1px solid #e2e8f0',
+    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#0f172a', color: '#e2e8f0', fontFamily: 'system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100dvh', background: '#f1f5f9', color: '#1e293b', fontFamily: 'system-ui, sans-serif' }}>
       {/* Toast */}
       {toast && (
         <div
@@ -339,8 +341,8 @@ export default function DMODashboardPage() {
       {/* Header */}
       <div
         style={{
-          background: '#1e293b',
-          borderBottom: '1px solid #334155',
+          background: '#fff',
+          borderBottom: '1px solid #e2e8f0',
           padding: '1rem 1.5rem',
           display: 'flex',
           alignItems: 'center',
@@ -353,7 +355,7 @@ export default function DMODashboardPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '1.5rem' }}>🏥</span>
             <div>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#f1f5f9', margin: 0 }}>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
                 Outbreak Intelligence Dashboard
               </h1>
               <div
@@ -371,7 +373,7 @@ export default function DMODashboardPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#e2e8f0' }}>
+            <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#0f172a' }}>
               Dr. {dmoName}
             </div>
             <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
@@ -404,9 +406,9 @@ export default function DMODashboardPage() {
             onClick={handleLogout}
             style={{
               padding: '0.5rem 1rem',
-              background: '#334155',
-              color: '#94a3b8',
-              border: 'none',
+              background: '#f1f5f9',
+              color: '#475569',
+              border: '1px solid #e2e8f0',
               borderRadius: '8px',
               fontSize: '0.875rem',
               cursor: 'pointer',
@@ -471,14 +473,14 @@ export default function DMODashboardPage() {
             label="Total Cases Today"
             sublabel="ଆଜିର ମୋଟ ରୋଗୀ"
             value={todayTotal}
-            bg="#134e4a"
+            bg="#f0fdf9"
             accent="#0d9488"
           />
           <StatCard
             label="RED Cases Today"
             sublabel="ଜରୁରୀ ରୋଗୀ"
             value={redCount}
-            bg="#450a0a"
+            bg="#fef2f2"
             accent="#ef4444"
             pulse={redCount > 0}
           />
@@ -486,15 +488,15 @@ export default function DMODashboardPage() {
             label="Sickle Cell (7d)"
             sublabel="ସିକେଲ ସେଲ (୭ ଦିନ)"
             value={sickleCount}
-            bg="#431407"
+            bg="#fff7ed"
             accent="#f97316"
           />
           <StatCard
             label="Helpline Unreviewed"
             sublabel="ଅଣଦେଖା ହେଲ୍ପଲାଇନ"
             value={helplineCount}
-            bg="#422006"
-            accent="#eab308"
+            bg="#fefce8"
+            accent="#ca8a04"
           />
         </div>
 
@@ -509,7 +511,7 @@ export default function DMODashboardPage() {
         >
           {/* Map */}
           <div style={{ ...cardStyle, minHeight: '420px' }}>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f1f5f9', marginBottom: '0.875rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '0.875rem' }}>
               District Heatmap — Last 7 Days
             </div>
             <div
@@ -518,7 +520,7 @@ export default function DMODashboardPage() {
                 width: '100%',
                 height: '380px',
                 borderRadius: '8px',
-                background: '#0f172a',
+                background: '#e2e8f0',
               }}
             />
             {!leafletLoaded && (
@@ -534,7 +536,7 @@ export default function DMODashboardPage() {
                 { color: '#ef4444', label: '3–5 RED' },
                 { color: '#7f1d1d', label: '6+ RED' },
               ].map(l => (
-                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.75rem', color: '#64748b' }}>
                   <span style={{ width: 10, height: 10, borderRadius: '50%', background: l.color, display: 'inline-block' }} />
                   {l.label}
                 </div>
@@ -544,12 +546,12 @@ export default function DMODashboardPage() {
 
           {/* Recent alerts panel */}
           <div style={{ ...cardStyle, overflow: 'hidden' }}>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f1f5f9', marginBottom: '0.875rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '0.875rem' }}>
               🔴 Recent Emergency Cases
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', maxHeight: '430px', overflowY: 'auto' }}>
               {recentAlerts.length === 0 && (
-                <div style={{ color: '#64748b', fontSize: '0.875rem', paddingTop: '1rem', textAlign: 'center' }}>
+                <div style={{ color: '#94a3b8', fontSize: '0.875rem', paddingTop: '1rem', textAlign: 'center' }}>
                   No RED cases today
                 </div>
               )}
@@ -557,7 +559,7 @@ export default function DMODashboardPage() {
                 <div
                   key={r.id || i}
                   style={{
-                    background: '#0f172a',
+                    background: '#fef2f2',
                     borderRadius: '8px',
                     padding: '0.75rem',
                     borderLeft: '3px solid #ef4444',
@@ -566,7 +568,7 @@ export default function DMODashboardPage() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: '#f1f5f9', fontSize: '0.875rem' }}>
+                      <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.875rem' }}>
                         {r.patient_name ? r.patient_name.split(' ')[0] : 'Patient'}
                       </div>
                       <div style={{ color: '#64748b', fontSize: '0.75rem' }}>{r.district}</div>
@@ -590,7 +592,7 @@ export default function DMODashboardPage() {
                     </div>
                   </div>
                   {r.brief && (
-                    <div style={{ color: '#94a3b8', fontSize: '0.75rem', marginTop: '0.375rem', lineHeight: 1.4 }}>
+                    <div style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '0.375rem', lineHeight: 1.4 }}>
                       {r.brief}
                     </div>
                   )}
@@ -611,13 +613,13 @@ export default function DMODashboardPage() {
         >
           {/* Leaderboard */}
           <div style={cardStyle}>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f1f5f9', marginBottom: '0.875rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '0.875rem' }}>
               District Case Summary — Last 7 Days
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #334155' }}>
+                  <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                     {['District', 'Total', 'RED', 'YELLOW', 'GREEN', 'Sickle Cell', 'Last Case'].map(h => (
                       <th
                         key={h}
@@ -642,17 +644,17 @@ export default function DMODashboardPage() {
                     <tr
                       key={row.name}
                       style={{
-                        background: row.red > 2 ? 'rgba(220,38,38,0.1)' : i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)',
-                        borderBottom: '1px solid #1e293b',
+                        background: row.red > 2 ? '#fef2f2' : i % 2 === 0 ? 'transparent' : '#f8fafc',
+                        borderBottom: '1px solid #f1f5f9',
                       }}
                     >
-                      <td style={{ padding: '0.625rem 0.75rem', color: '#e2e8f0', fontWeight: 600 }}>
+                      <td style={{ padding: '0.625rem 0.75rem', color: '#0f172a', fontWeight: 600 }}>
                         {row.name}
                         {row.red > 2 && (
                           <span style={{ marginLeft: '0.375rem', fontSize: '0.7rem', color: '#ef4444' }}>⚠</span>
                         )}
                       </td>
-                      <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center', color: '#94a3b8' }}>{row.total}</td>
+                      <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center', color: '#475569' }}>{row.total}</td>
                       <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center', color: row.red > 0 ? '#ef4444' : '#64748b', fontWeight: row.red > 0 ? 700 : 400 }}>{row.red}</td>
                       <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center', color: row.yellow > 0 ? '#f59e0b' : '#64748b' }}>{row.yellow}</td>
                       <td style={{ padding: '0.625rem 0.75rem', textAlign: 'center', color: row.green > 0 ? '#22c55e' : '#64748b' }}>{row.green}</td>
@@ -664,7 +666,7 @@ export default function DMODashboardPage() {
                   ))}
                   {leaderboard.length === 0 && (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#475569' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
                         No data for last 7 days
                       </td>
                     </tr>
@@ -676,7 +678,7 @@ export default function DMODashboardPage() {
 
           {/* Symptom chart */}
           <div style={cardStyle}>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f1f5f9', marginBottom: '0.875rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a', marginBottom: '0.875rem' }}>
               Top Symptoms — Last 7 Days
             </div>
             {symptomChart.length === 0 && (
@@ -688,12 +690,12 @@ export default function DMODashboardPage() {
               {symptomChart.map(({ name, count }) => (
                 <div key={name}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                    <span style={{ color: '#cbd5e1', fontSize: '0.875rem', textTransform: 'capitalize' }}>
+                    <span style={{ color: '#374151', fontSize: '0.875rem', textTransform: 'capitalize' }}>
                       {name}
                     </span>
                     <span style={{ color: '#64748b', fontSize: '0.8125rem', fontWeight: 600 }}>{count}</span>
                   </div>
-                  <div style={{ background: '#0f172a', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
+                  <div style={{ background: '#e2e8f0', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
                     <div
                       style={{
                         width: `${(count / maxSymptom) * 100}%`,
@@ -741,13 +743,13 @@ function StatCard({ label, sublabel, value, bg, accent, pulse }) {
       <div style={{ fontSize: '2.25rem', fontWeight: 800, color: accent, lineHeight: 1, marginBottom: '0.5rem' }}>
         {value}
       </div>
-      <div style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '0.9rem', lineHeight: 1.3 }}>
+      <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '0.9rem', lineHeight: 1.3 }}>
         {label}
       </div>
       <div
         style={{
           fontFamily: "'Noto Sans Oriya', sans-serif",
-          color: '#64748b',
+          color: '#94a3b8',
           fontSize: '0.75rem',
           marginTop: '0.25rem',
         }}
