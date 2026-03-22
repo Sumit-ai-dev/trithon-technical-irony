@@ -496,6 +496,9 @@ export default function ISLPage() {
 
   async function startCamera() {
     setLoading(true); setError('')
+    // Render the video element first before trying to use it
+    setCameraOn(true)
+    await new Promise(r => setTimeout(r, 50))
     try {
       await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js')
       await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js')
@@ -520,8 +523,8 @@ export default function ISLPage() {
       })
       camera.start()
       cameraRef.current = camera
-      setCameraOn(true)
-    } catch {
+    } catch (err) {
+      setCameraOn(false)
       setError('Could not access camera. Please allow camera permission and try again.')
     } finally {
       setLoading(false)
