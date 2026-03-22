@@ -12,7 +12,6 @@ const ALL_DISTRICTS = [
 ]
 
 const SEVERITY_ORDER = { red: 0, yellow: 1, green: 2 }
-const PAGE_SIZE = 20
 const TEAL = '#1A6E5C'   // eSanjeevani teal-green
 const BLUE_BG = '#E8F4F8' // eSanjeevani light blue background
 
@@ -42,10 +41,8 @@ export default function HomePage() {
   const debounceRef = useRef(null)
   const [isOnline, setIsOnline]         = useState(navigator.onLine)
 
-  const [records, setRecords]           = useState([])
+  const [, setRecords]                  = useState([])
   const [loading, setLoading]           = useState(false)
-  const [page, setPage]                 = useState(0)
-  const [hasMore, setHasMore]           = useState(false)
   const [totalCount, setTotalCount]     = useState(0)
   const [showCount, setShowCount]       = useState(6)
 
@@ -77,88 +74,68 @@ export default function HomePage() {
       setTodayCounts(counts)
     }
     fetchCounts()
-  }, [records]) // refetch when records change
+  }, [patientResults]) // refetch when patients change
 
-  // When there's a search query, search the patients table and show by-patient cards.
-  // Otherwise, show all triage_records as before.
-  const [patientResults, setPatientResults] = useState(null) // null = not in search mode
+  // Always fetch grouped by patient from patients table
+  const [patientResults, setPatientResults] = useState([])
 
-  const fetchRecords = useCallback(async (pageNum = 0, append = false) => {
+  const fetchRecords = useCallback(async () => {
     setLoading(true)
 
-    // ── Patient search mode ───────────────────────────────────────────────
-    if (query.trim().length >= 2) {
-      const { data } = await supabase
-        .from('patients')
-        .select('*, triage_records(id, severity, brief, created_at)')
-        .ilike('name', `%${query.trim()}%`)
-        .order('created_at', { ascending: false })
-      const patients = (data || []).map(p => {
-        const sorted = [...(p.triage_records || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-        return { ...p, triage_records: sorted }
-      })
-      setPatientResults(patients)
-      setRecords([])
-      setTotalCount(patients.length)
-      setHasMore(false)
-      setLoading(false)
-      return
+    let q = supabase
+      .from('patients')
+      .select('*, triage_records(id, severity, brief, created_at, district)')
+      .order('created_at', { ascending: false })
+
+    if (query.trim().length >= 2) q = q.ilike('name', `%${query.trim()}%`)
+    if (districtFilter) q = q.eq('district', districtFilter)
+
+    const { data } = await q
+    let patients = (data || []).map(p => {
+      const sorted = [...(p.triage_records || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      return { ...p, triage_records: sorted, latestSeverity: sorted[0]?.severity || null }
+    }).filter(p => p.triage_records.length > 0) // only show patients who have triage records
+
+    // Filter by severity tab (based on most recent visit)
+    if (activeTab !== 'ALL') {
+      patients = patients.filter(p => p.latestSeverity === activeTab.toLowerCase())
     }
 
-    // ── Normal triage_records mode ────────────────────────────────────────
-    setPatientResults(null)
-    const from = pageNum * PAGE_SIZE
-    const to = from + PAGE_SIZE - 1
+    // Sort
+    if (sortMode === 'critical') {
+      patients.sort((a, b) => (SEVERITY_ORDER[a.latestSeverity] ?? 3) - (SEVERITY_ORDER[b.latestSeverity] ?? 3))
+    }
 
-    let q = supabase
-      .from('triage_records')
-      .select('id, patient_name, age, gender, district, severity, created_at, symptom_text, brief', { count: 'exact' })
-
-    if (activeTab !== 'ALL') q = q.eq('severity', activeTab.toLowerCase())
-    if (districtFilter) q = q.eq('district', districtFilter)
-    q = q.order('created_at', { ascending: false }).range(from, to)
-
-    const { data, count } = await q
-    const rows = data || []
-    const sorted = sortMode === 'critical'
-      ? [...rows].sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 3) - (SEVERITY_ORDER[b.severity] ?? 3))
-      : rows
-
-    if (append) setRecords(prev => [...prev, ...sorted])
-    else { setRecords(sorted); setShowCount(6) }
-    setTotalCount(count || 0)
-    setHasMore((pageNum + 1) * PAGE_SIZE < (count || 0))
+    setPatientResults(patients)
+    setRecords([]) // keep for compat
+    setTotalCount(patients.length)
+    setShowCount(6)
     setLoading(false)
   }, [activeTab, query, districtFilter, sortMode])
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      setPage(0)
-      fetchRecords(0, false)
+      fetchRecords()
     }, query ? 400 : 0)
     return () => clearTimeout(debounceRef.current)
   }, [activeTab, query, districtFilter, sortMode, fetchRecords])
 
-  function loadMore() {
-    const next = page + 1
-    setPage(next)
-    fetchRecords(next, true)
+  function handlePatientCardClick(p) {
+    navigate('/patient', { state: { prefill: { name: p.name, age: p.age, gender: p.gender, district: p.district }, patientId: p.id } })
   }
 
-  function handlePatientClick(r) {
-    navigate('/patient', { state: { prefill: { name: r.patient_name, age: r.age, gender: r.gender, district: r.district } } })
-  }
-
-  async function handleDelete(e, id) {
+  async function handleDeletePatient(e, patientId) {
     e.stopPropagation()
-    if (!window.confirm('Delete this patient record? This cannot be undone.')) return
-    await supabase.from('triage_records').delete().eq('id', id)
-    setRecords(prev => prev.filter(r => r.id !== id))
+    if (!window.confirm('Delete ALL records for this patient? This cannot be undone.')) return
+    // delete triage records first, then patient
+    await supabase.from('triage_records').delete().eq('patient_id', patientId)
+    await supabase.from('patients').delete().eq('id', patientId)
+    setPatientResults(prev => prev.filter(p => p.id !== patientId))
     setTotalCount(prev => prev - 1)
   }
 
-  const visibleRecords = records.slice(0, showCount)
+  const visiblePatients = patientResults.slice(0, showCount)
 
   return (
     <div style={{ minHeight: '100dvh', background: BLUE_BG, display: 'flex', flexDirection: 'column', paddingBottom: 60 }}>
@@ -266,15 +243,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Record / patient count */}
+        {/* Patient count */}
         <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginBottom: '0.75rem' }}>
-          {loading ? 'Loading…' : patientResults
-            ? `${patientResults.length} patient${patientResults.length !== 1 ? 's' : ''} found`
-            : `${totalCount} record${totalCount !== 1 ? 's' : ''} found`}
+          {loading ? 'Loading…' : `${totalCount} patient${totalCount !== 1 ? 's' : ''} found`}
         </div>
 
         {/* Skeleton */}
-        {loading && records.length === 0 && !patientResults && (
+        {loading && patientResults.length === 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.75rem' }}>
             {[1,2,3,4,5,6].map(i => (
               <div key={i} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: '1rem', opacity: 0.5 }}>
@@ -286,133 +261,110 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* ── Patient search results (by-patient cards) ─────────────────── */}
-        {patientResults && (
-          <>
-            {!loading && patientResults.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '3rem', color: '#6b7280', fontSize: '1rem' }}>
-                କୋଣସି ରୋଗୀ ମିଳିଲା ନାହିଁ<br/><span style={{ fontSize: '0.875rem' }}>No patients found.</span>
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.75rem' }}>
-              {patientResults.map(p => {
-                const last = p.triage_records?.[0]
-                const sev = last?.severity
-                const sevColor = sev === 'red' ? '#C0392B' : sev === 'yellow' ? '#B7791F' : '#1A6E5C'
-                const sevLabel = sev === 'red' ? 'EMERGENCY' : sev === 'yellow' ? 'MODERATE' : sev ? 'STABLE' : null
-                return (
-                  <div key={p.id}
-                    onClick={() => navigate('/patient', { state: { prefill: { name: p.name, age: p.age, gender: p.gender, district: p.district }, patientId: p.id } })}
-                    style={{ background: '#fff', border: '1px solid #d1e8e2', borderLeft: `5px solid ${sevColor}`, borderRadius: 10, padding: '1rem', cursor: 'pointer', transition: 'box-shadow 0.15s', boxShadow: '0 1px 3px rgba(26,110,92,0.06)' }}
-                    onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 12px rgba(26,110,92,0.12)' }}
-                    onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 1px 3px rgba(26,110,92,0.06)' }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: '1rem', color: '#111', marginBottom: '0.25rem' }}>{p.name}</div>
-                    <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginBottom: '0.375rem' }}>
-                      {[p.age && `${p.age} yrs`, p.gender, p.district].filter(Boolean).join(' · ')}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {sevLabel && (
-                        <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: sevColor, background: `${sevColor}15`, border: `1px solid ${sevColor}40`, borderRadius: 4, padding: '0.1rem 0.4rem' }}>
-                          {sevLabel}
-                        </span>
-                      )}
-                      <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
-                        {p.triage_records?.length || 0} visit{p.triage_records?.length !== 1 ? 's' : ''}
-                      </span>
-                      {last && (
-                        <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>· Last: {timeAgo(last.created_at)}</span>
-                      )}
-                    </div>
-                    {last?.brief && (
-                      <div style={{ fontSize: '0.8125rem', color: '#374151', marginTop: '0.375rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{last.brief}</div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )}
-
-        {/* ── Normal triage_records cards ───────────────────────────────── */}
-        {!patientResults && (
-          <>
-            {!loading && records.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '3rem', color: '#6b7280', fontSize: '1rem' }}>
-                 କୋଣସି ରେକର୍ଡ ନାହିଁ<br/><span style={{ fontSize: '0.875rem' }}>No records found.</span>
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.75rem' }}>
-              {visibleRecords.map(r => {
-                const isRed = r.severity === 'red'
-                const isYellow = r.severity === 'yellow'
-                const severityDot = isRed ? '#C0392B' : isYellow ? '#B7791F' : '#1A6E5C'
-                const severityLabel = isRed ? 'Emergency' : isYellow ? 'Moderate' : 'Stable'
-                return (
-                  <div key={r.id}
-                    style={{ background: '#fff', border: '1px solid #d1e8e2', borderLeft: isRed ? '5px solid #C0392B' : `5px solid ${isYellow ? '#B7791F' : '#1A6E5C'}`, borderRadius: 10, padding: '1rem', transition: 'box-shadow 0.15s', position: 'relative', boxShadow: '0 1px 3px rgba(26,110,92,0.06)' }}
-                    onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 12px rgba(26,110,92,0.12)' }}
-                    onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 1px 3px rgba(26,110,92,0.06)' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
-                      <button onClick={() => handlePatientClick(r)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', flex: 1 }}
-                      >
-                        <div style={{ width: 9, height: 9, borderRadius: '50%', background: severityDot, flexShrink: 0 }} />
-                        <span style={{ fontWeight: 700, fontSize: '1rem', color: '#111' }}>{r.patient_name}</span>
-                      </button>
-                      <button onClick={(e) => handleDelete(e, r.id)}
-                        title="Delete record"
-                        style={{ background: 'transparent', border: '1px solid #e5e7eb', borderRadius: 6, padding: '0.2rem 0.5rem', cursor: 'pointer', color: '#9ca3af', fontSize: '0.75rem', flexShrink: 0, marginLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: 3, transition: 'all 0.15s' }}
-                        onMouseEnter={e => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; e.currentTarget.style.borderColor = '#FCA5A5' }}
-                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.borderColor = '#e5e7eb' }}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
-                        </svg>
-                        Delete
-                      </button>
-                    </div>
-                    <button onClick={() => handlePatientClick(r)}
-                      style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', width: '100%' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: severityDot, background: `${severityDot}15`, border: `1px solid ${severityDot}40`, borderRadius: 4, padding: '0.1rem 0.4rem', letterSpacing: '0.04em' }}>
-                          {severityLabel.toUpperCase()}
-                        </span>
-                        <span style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
-                          {[r.age && `${r.age} yrs`, r.gender, r.district].filter(Boolean).join(' · ')}
-                        </span>
-                      </div>
-                      {(r.brief || r.symptom_text) && (
-                        <div style={{ fontSize: '0.8125rem', color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.375rem' }}>
-                          {r.brief || r.symptom_text}
-                        </div>
-                      )}
-                      <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>{timeAgo(r.created_at)}</div>
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )}
-
-        {/* Show more / Load more */}
-        {records.length > showCount && (
-          <div style={{ textAlign: 'center', marginTop: '1.25rem' }}>
-            <button onClick={() => setShowCount(c => c + 6)}
-              style={{ minHeight: 48, padding: '0 2rem', background: '#fff', border: `1.5px solid ${TEAL}`, color: TEAL, borderRadius: 10, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer' }}>
-              ଆହୁରି ଦେଖନ୍ତୁ / Show more ({records.length - showCount} remaining)
-            </button>
+        {/* Empty state */}
+        {!loading && patientResults.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '3rem', color: '#6b7280', fontSize: '1rem' }}>
+            କୋଣସି ରୋଗୀ ମିଳିଲା ନାହିଁ<br/><span style={{ fontSize: '0.875rem' }}>No patients found.</span>
           </div>
         )}
 
-        {showCount >= records.length && hasMore && (
+        {/* ── Patient cards (grouped by patient) ───────────────────────── */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.75rem' }}>
+          {visiblePatients.map(p => {
+            const last = p.triage_records?.[0]
+            const sev = last?.severity
+            const sevColor = sev === 'red' ? '#C0392B' : sev === 'yellow' ? '#B7791F' : '#1A6E5C'
+            const sevLabel = sev === 'red' ? 'EMERGENCY' : sev === 'yellow' ? 'MODERATE' : sev ? 'STABLE' : null
+            const visits = p.triage_records || []
+            // Severity trend: last 3 visits (oldest → newest for left-to-right reading)
+            const trendDots = visits.slice(0, 3).reverse()
+            return (
+              <div key={p.id}
+                style={{ background: '#fff', border: '1px solid #d1e8e2', borderLeft: `5px solid ${sevColor}`, borderRadius: 10, padding: '1rem', transition: 'box-shadow 0.15s', boxShadow: '0 1px 3px rgba(26,110,92,0.06)' }}
+                onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 4px 12px rgba(26,110,92,0.12)' }}
+                onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 1px 3px rgba(26,110,92,0.06)' }}
+              >
+                {/* Top row: name + delete */}
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
+                  <button onClick={() => handlePatientCardClick(p)}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', flex: 1 }}
+                  >
+                    <div style={{ width: 9, height: 9, borderRadius: '50%', background: sevColor, flexShrink: 0 }} />
+                    <span style={{ fontWeight: 700, fontSize: '1rem', color: '#111' }}>{p.name}</span>
+                  </button>
+                  <button onClick={(e) => handleDeletePatient(e, p.id)}
+                    title="Delete patient"
+                    style={{ background: 'transparent', border: '1px solid #e5e7eb', borderRadius: 6, padding: '0.2rem 0.5rem', cursor: 'pointer', color: '#9ca3af', fontSize: '0.75rem', flexShrink: 0, marginLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: 3, transition: 'all 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; e.currentTarget.style.borderColor = '#FCA5A5' }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.borderColor = '#e5e7eb' }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                    Delete
+                  </button>
+                </div>
+
+                {/* Clickable body */}
+                <button onClick={() => handlePatientCardClick(p)}
+                  style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left', width: '100%' }}
+                >
+                  {/* Severity pill + meta + visit count */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.375rem', flexWrap: 'wrap' }}>
+                    {sevLabel && (
+                      <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: sevColor, background: `${sevColor}15`, border: `1px solid ${sevColor}40`, borderRadius: 4, padding: '0.1rem 0.4rem', letterSpacing: '0.04em' }}>
+                        {sevLabel}
+                      </span>
+                    )}
+                    <span style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
+                      {[p.age && `${p.age} yrs`, p.gender, p.district].filter(Boolean).join(' · ')}
+                    </span>
+                    <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: TEAL, background: `${TEAL}12`, border: `1px solid ${TEAL}30`, borderRadius: 4, padding: '0.1rem 0.4rem' }}>
+                      {visits.length} visit{visits.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+
+                  {/* Severity trend dots (if >1 visit) */}
+                  {trendDots.length > 1 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.375rem' }}>
+                      <span style={{ fontSize: '0.6875rem', color: '#9ca3af', marginRight: '0.25rem' }}>Trend:</span>
+                      {trendDots.map((t, i) => {
+                        const dotColor = t.severity === 'red' ? '#C0392B' : t.severity === 'yellow' ? '#B7791F' : '#1A6E5C'
+                        return (
+                          <React.Fragment key={t.id}>
+                            <div style={{ width: 10, height: 10, borderRadius: '50%', background: dotColor, border: `1.5px solid ${dotColor}` }} title={`${t.severity} — ${new Date(t.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`} />
+                            {i < trendDots.length - 1 && <span style={{ fontSize: '0.6rem', color: '#d1d5db' }}>→</span>}
+                          </React.Fragment>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* Brief */}
+                  {last?.brief && (
+                    <div style={{ fontSize: '0.8125rem', color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: '0.375rem' }}>
+                      {last.brief}
+                    </div>
+                  )}
+
+                  {/* Time */}
+                  {last && (
+                    <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+                      Last visit: {timeAgo(last.created_at)}
+                    </div>
+                  )}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Show more */}
+        {patientResults.length > showCount && (
           <div style={{ textAlign: 'center', marginTop: '1.25rem' }}>
-            <button onClick={loadMore} disabled={loading}
-              style={{ minHeight: 48, padding: '0 2rem', background: '#fff', border: '1.5px solid #e5e7eb', color: '#374151', borderRadius: 10, fontSize: '0.9375rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-              {loading ? 'Loading…' : 'Load more from server'}
+            <button onClick={() => setShowCount(c => c + 6)}
+              style={{ minHeight: 48, padding: '0 2rem', background: '#fff', border: `1.5px solid ${TEAL}`, color: TEAL, borderRadius: 10, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer' }}>
+              ଆହୁରି ଦେଖନ୍ତୁ / Show more ({patientResults.length - showCount} remaining)
             </button>
           </div>
         )}

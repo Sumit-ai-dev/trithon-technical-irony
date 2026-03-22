@@ -288,42 +288,59 @@ const SIGNS = [
   },
 ]
 
-// ─── Detection Logic ──────────────────────────────────────────────────────────
-function detectSign(landmarks) {
-  if (!landmarks || landmarks.length === 0) return null
-  const hand = landmarks[0]
+// ─── Detection Logic (curl-ratio based) ──────────────────────────────────────
 
-  const indexTip  = hand[8],  indexBase  = hand[5]
-  const middleTip = hand[12], middleBase = hand[9]
-  const ringTip   = hand[16], ringBase   = hand[13]
-  const pinkyTip  = hand[20], pinkyBase  = hand[17]
+function getDistance(a, b) {
+  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2)
+}
 
-  const indexUp  = indexTip.y  < indexBase.y  - 0.02
-  const middleUp = middleTip.y < middleBase.y - 0.02
-  const ringUp   = ringTip.y   < ringBase.y   - 0.02
-  const pinkyUp  = pinkyTip.y  < pinkyBase.y  - 0.02
+function getFingerStates(hand) {
+  const wrist = hand[0]
+  const isExtended = (tipIdx, baseIdx) => {
+    const tipDist  = getDistance(hand[tipIdx], wrist)
+    const baseDist = getDistance(hand[baseIdx], wrist)
+    return tipDist > baseDist * 1.1
+  }
+  return {
+    thumbExtended: getDistance(hand[4], wrist) > getDistance(hand[2], wrist) * 1.1,
+    indexUp:  isExtended(8,  5),
+    middleUp: isExtended(12, 9),
+    ringUp:   isExtended(16, 13),
+    pinkyUp:  isExtended(20, 17),
+  }
+}
 
-  if (indexUp && middleUp && ringUp && pinkyUp)
-    return { sign: 'FEVER',    odia: 'ଜ୍ୱର',        confidence: 0.91 }
-  if (indexUp && !middleUp && !ringUp && !pinkyUp)
-    return { sign: 'PAIN',     odia: 'ବ୍ୟଥା',       confidence: 0.88 }
-  if (indexUp && middleUp && !ringUp && !pinkyUp)
-    return { sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା',  confidence: 0.86 }
-  if (!indexUp && !middleUp && ringUp && pinkyUp)
-    return { sign: 'VOMITING', odia: 'ବାନ୍ତି',       confidence: 0.84 }
-  if (!indexUp && middleUp && ringUp && !pinkyUp)
-    return { sign: 'DIARRHEA', odia: 'ତରଳ ଝାଡ଼ା',   confidence: 0.83 }
-  if (indexUp && middleUp && ringUp && !pinkyUp)
+function detectSign(allHandLandmarks) {
+  if (!allHandLandmarks || allHandLandmarks.length === 0) return null
+  const hand = allHandLandmarks[0]
+  const f = getFingerStates(hand)
+
+  // Order matters: most fingers first → fewest fingers last
+  if (f.indexUp && f.middleUp && f.ringUp && f.pinkyUp)
+    return { sign: 'FEVER',    odia: 'ଜ୍ୱର',        confidence: 0.93 }
+  if (f.indexUp && f.middleUp && f.ringUp && !f.pinkyUp)
     return { sign: 'HELP',     odia: 'ସାହାଯ୍ୟ',      confidence: 0.87 }
-  if (!indexUp && !middleUp && !ringUp && !pinkyUp)
-    return { sign: 'YES',      odia: 'ହଁ',            confidence: 0.90 }
+  if (f.indexUp && f.middleUp && !f.ringUp && !f.pinkyUp)
+    return { sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା',  confidence: 0.88 }
+  if (f.indexUp && !f.middleUp && !f.ringUp && !f.pinkyUp)
+    return { sign: 'PAIN',     odia: 'ବ୍ୟଥା',       confidence: 0.90 }
+  if (!f.indexUp && f.middleUp && f.ringUp && !f.pinkyUp)
+    return { sign: 'DIARRHEA', odia: 'ତରଳ ଝାଡ଼ା',   confidence: 0.85 }
+  if (!f.indexUp && !f.middleUp && f.ringUp && f.pinkyUp)
+    return { sign: 'VOMITING', odia: 'ବାନ୍ତି',       confidence: 0.86 }
+  if (!f.indexUp && !f.middleUp && !f.ringUp && f.pinkyUp)
+    return { sign: 'COUGH',    odia: 'କାଶ',          confidence: 0.84 }
+  if (f.thumbExtended && !f.indexUp && !f.middleUp && !f.ringUp && !f.pinkyUp)
+    return { sign: 'YES',      odia: 'ହଁ',            confidence: 0.91 }
+  if (!f.thumbExtended && !f.indexUp && !f.middleUp && !f.ringUp && !f.pinkyUp)
+    return { sign: 'NO',       odia: 'ନା',            confidence: 0.89 }
   return null
 }
 
 // ─── Sign Card ────────────────────────────────────────────────────────────────
 function SignCard({ sign, odia, Diagram, howTo, isActive, progress, flashGreen }) {
   const [expanded, setExpanded] = useState(false)
-  const progressPct = Math.round((progress / 20) * 100)
+  const progressPct = Math.round((progress / 10) * 100)
 
   return (
     <div
@@ -434,14 +451,14 @@ export default function ISLPage() {
 
       // Stability buffer
       frameBuffer.current.push(result?.sign || null)
-      if (frameBuffer.current.length > 20) frameBuffer.current.shift()
+      if (frameBuffer.current.length > 10) frameBuffer.current.shift()
 
       const buf = frameBuffer.current
-      const allSame = buf.length === 20 && buf.every(s => s === buf[0]) && buf[0]
+      const allSame = buf.length === 10 && buf.every(s => s === buf[0]) && buf[0]
 
-      // Progress toward 20 frames
+      // Progress toward 10 frames
       if (result) {
-        const recent = buf.slice(-20)
+        const recent = buf.slice(-10)
         const sameCount = recent.filter(s => s === result.sign).length
         setFrameProgress(sameCount)
       } else {
@@ -452,7 +469,7 @@ export default function ISLPage() {
         const now = Date.now()
         const signName = buf[0]
         const isSameSign = signName === lastAddedSign.current
-        const enoughTime = now - lastAddedTime.current > 3000
+        const enoughTime = now - lastAddedTime.current > 1500
 
         if (!isSameSign || enoughTime) {
           lastAddedSign.current = signName
@@ -490,12 +507,12 @@ export default function ISLPage() {
       videoRef.current.srcObject = stream
       await videoRef.current.play()
       const hands = new window.Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` })
-      hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 })
+      hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.65, minTrackingConfidence: 0.5, selfieMode: true })
       hands.onResults(onResults)
       handsRef.current = hands
       const camera = new window.Camera(videoRef.current, {
         onFrame: async () => { await hands.send({ image: videoRef.current }) },
-        width: 640, height: 480,
+        width: 320, height: 240,
       })
       camera.start()
       cameraRef.current = camera

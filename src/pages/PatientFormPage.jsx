@@ -180,6 +180,25 @@ export default function PatientFormPage() {
   const [resolvedPatientId, setResolvedPatientId] = useState(prefillPatientId)
   const pendingRef = useRef(null) // { patientObj, triaged }
 
+  // Auto-lookup patient on form load when prefilled with name+age+district
+  useEffect(() => {
+    if (prefill?.name && prefill?.age && prefill?.district && !prefillPatientId) {
+      const lookupPatient = async () => {
+        const { data } = await supabase
+          .from('patients')
+          .select('*, triage_records(*)')
+          .ilike('name', prefill.name.trim())
+          .eq('age', parseInt(prefill.age))
+          .eq('district', prefill.district)
+          .limit(1)
+        if (data && data.length > 0) {
+          setResolvedPatientId(data[0].id)
+        }
+      }
+      lookupPatient()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const LANG_LABELS = {
     'or-IN': { speak: 'ଲକ୍ଷଣ କୁହନ୍ତୁ', recording: 'ଶୁଣୁଛି… କହନ୍ତୁ', translating: 'ଅନୁବାଦ ହେଉଛି…' },
     'hi-IN': { speak: 'लक्षण बताएं', recording: 'सुन रहा हूँ… बोलिए', translating: 'अनुवाद हो रहा है…' },
