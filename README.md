@@ -1,6 +1,10 @@
-# 🏥 Swasthya Setu
+# 🏥 Swasthya Setu — Team Technical Irony
 
-**Healthcare Bridge for Rural Odisha** — An intelligent healthcare triage system for ASHA workers and District Medical Officers using MediaPipe ISL hand sign detection and GPT-4o clinical analysis.
+**Healthcare Bridge for Rural Odisha** — Built for **Trithon 2026**. An intelligent healthcare triage system for ASHA workers and District Medical Officers using MediaPipe ISL hand sign detection and GPT-4o clinical analysis.
+
+## 🚀 Live Deployment
+- **Frontend Dashboard**: [https://swasthya-setu-frontend-5fvzoiirja-uw.a.run.app](https://swasthya-setu-frontend-5fvzoiirja-uw.a.run.app)
+- **Backend API**: [https://swasthya-setu-backend-5fvzoiirja-uw.a.run.app](https://swasthya-setu-backend-5fvzoiirja-uw.a.run.app)
 
 ## 🎯 Features
 
@@ -305,4 +309,4 @@ Bug reports and feature requests welcome. Fork and PR!
 
 ---
 
-**Made with 💚 for rural healthcare in Odisha**
+**Made with 💚 by Team Technical Irony for Trithon 2026**

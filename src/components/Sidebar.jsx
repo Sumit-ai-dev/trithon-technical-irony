@@ -232,7 +232,7 @@ export default function Sidebar() {
             Logout / ଲଗ ଆଉଟ
           </button>
           <div style={{ padding: '0.5rem 0.875rem 0', fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
-            Swasthya Setu v1.0 · ASHA Worker Tool
+            Swasthya Setu v1.0 · Team Technical Irony · Trithon
           </div>
         </div>
       </aside>

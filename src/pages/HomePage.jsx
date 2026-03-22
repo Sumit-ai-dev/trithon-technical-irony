@@ -202,7 +202,7 @@ export default function HomePage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: '1.0625rem', color: '#111' }}>ଡ୍ୟାଶବୋର୍ଡ</div>
-            <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Dashboard</div>
+            <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>Dashboard · Team Technical Irony</div>
           </div>
           {/* Online indicator */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
