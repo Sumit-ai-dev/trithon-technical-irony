@@ -41,7 +41,7 @@ export default function HomePage() {
   const debounceRef = useRef(null)
   const [isOnline, setIsOnline]         = useState(navigator.onLine)
 
-  const [, setRecords]                  = useState([])
+  // records state removed — now using patientResults only
   const [loading, setLoading]           = useState(false)
   const [totalCount, setTotalCount]     = useState(0)
   const [showCount, setShowCount]       = useState(6)
@@ -81,36 +81,90 @@ export default function HomePage() {
 
   const fetchRecords = useCallback(async () => {
     setLoading(true)
+    try {
+      // Try patients table first (grouped view)
+      let q = supabase
+        .from('patients')
+        .select('*, triage_records(id, severity, brief, created_at, district)')
+        .order('created_at', { ascending: false })
 
-    let q = supabase
-      .from('patients')
-      .select('*, triage_records(id, severity, brief, created_at, district)')
-      .order('created_at', { ascending: false })
+      if (query.trim().length >= 2) q = q.ilike('name', `%${query.trim()}%`)
+      if (districtFilter) q = q.eq('district', districtFilter)
 
-    if (query.trim().length >= 2) q = q.ilike('name', `%${query.trim()}%`)
-    if (districtFilter) q = q.eq('district', districtFilter)
+      const { data, error } = await q
 
-    const { data } = await q
-    let patients = (data || []).map(p => {
-      const sorted = [...(p.triage_records || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-      return { ...p, triage_records: sorted, latestSeverity: sorted[0]?.severity || null }
-    }).filter(p => p.triage_records.length > 0) // only show patients who have triage records
+      if (!error && data && data.length > 0) {
+        // Patients table exists and has data — use grouped view
+        let patients = data.map(p => {
+          const sorted = [...(p.triage_records || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+          return { ...p, triage_records: sorted, latestSeverity: sorted[0]?.severity || null }
+        }).filter(p => p.triage_records.length > 0)
 
-    // Filter by severity tab (based on most recent visit)
-    if (activeTab !== 'ALL') {
-      patients = patients.filter(p => p.latestSeverity === activeTab.toLowerCase())
+        if (activeTab !== 'ALL') {
+          patients = patients.filter(p => p.latestSeverity === activeTab.toLowerCase())
+        }
+        if (sortMode === 'critical') {
+          patients.sort((a, b) => (SEVERITY_ORDER[a.latestSeverity] ?? 3) - (SEVERITY_ORDER[b.latestSeverity] ?? 3))
+        }
+
+        setPatientResults(patients)
+        setTotalCount(patients.length)
+        setShowCount(6)
+        setLoading(false)
+        return
+      }
+
+      // Fallback: patients table empty or doesn't exist — query triage_records directly
+      // and group them by patient_name+age+district
+      let tq = supabase
+        .from('triage_records')
+        .select('id, patient_id, patient_name, age, gender, district, severity, created_at, symptom_text, brief')
+        .order('created_at', { ascending: false })
+
+      if (activeTab !== 'ALL') tq = tq.eq('severity', activeTab.toLowerCase())
+      if (query.trim().length >= 2) tq = tq.ilike('patient_name', `%${query.trim()}%`)
+      if (districtFilter) tq = tq.eq('district', districtFilter)
+
+      const { data: records } = await tq
+      const rows = records || []
+
+      // Group by patient key (name+age+district)
+      const grouped = new Map()
+      for (const r of rows) {
+        const key = `${(r.patient_name || '').toLowerCase()}_${r.age}_${r.district}`
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            id: r.patient_id || key,
+            name: r.patient_name,
+            age: r.age,
+            gender: r.gender,
+            district: r.district,
+            triage_records: [],
+          })
+        }
+        grouped.get(key).triage_records.push({ id: r.id, severity: r.severity, brief: r.brief, created_at: r.created_at, district: r.district })
+      }
+
+      let patients = Array.from(grouped.values()).map(p => {
+        p.triage_records.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        p.latestSeverity = p.triage_records[0]?.severity || null
+        return p
+      })
+
+      if (sortMode === 'critical') {
+        patients.sort((a, b) => (SEVERITY_ORDER[a.latestSeverity] ?? 3) - (SEVERITY_ORDER[b.latestSeverity] ?? 3))
+      }
+
+      setPatientResults(patients)
+      setTotalCount(patients.length)
+      setShowCount(6)
+    } catch (err) {
+      console.error('fetchRecords error:', err)
+      setPatientResults([])
+      setTotalCount(0)
+    } finally {
+      setLoading(false)
     }
-
-    // Sort
-    if (sortMode === 'critical') {
-      patients.sort((a, b) => (SEVERITY_ORDER[a.latestSeverity] ?? 3) - (SEVERITY_ORDER[b.latestSeverity] ?? 3))
-    }
-
-    setPatientResults(patients)
-    setRecords([]) // keep for compat
-    setTotalCount(patients.length)
-    setShowCount(6)
-    setLoading(false)
   }, [activeTab, query, districtFilter, sortMode])
 
   useEffect(() => {
