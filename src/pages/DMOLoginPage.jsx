@@ -32,7 +32,7 @@ export default function DMOLoginPage() {
     <div
       style={{
         minHeight: '100dvh',
-        background: 'linear-gradient(135deg, #0F6E56 0%, #085041 100%)',
+        background: '#fff',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
