@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 // Heart-pulse SVG logo
@@ -267,6 +267,20 @@ export default function LoginPage() {
               ଆଶା କର୍ମୀ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟ ସ୍ୱୟଂସେବକଙ୍କ ପାଇଁ
             </span>
           </p>
+
+          <div style={{ textAlign: 'center', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+            <Link
+              to="/dmo-login"
+              style={{
+                color: 'var(--color-primary)',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              District Medical Officer? Login here →
+            </Link>
+          </div>
         </div>
       </div>
     </div>
