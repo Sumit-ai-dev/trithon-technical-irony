@@ -288,155 +288,125 @@ const SIGNS = [
   },
 ]
 
-// ─── Detection Logic (refined curl-ratio + multi-method) ─────────────────────
+// ─── Detection Logic ─────────────────────────────────────────────────────────
 
 function getDistance(a, b) {
   return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2)
 }
 
-function getDist2D(a, b) {
-  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
-}
-
 function getFingerStates(hand) {
   const wrist = hand[0]
-  const palmCenter = {
-    x: (hand[0].x + hand[5].x + hand[17].x) / 3,
-    y: (hand[0].y + hand[5].y + hand[17].y) / 3,
-    z: (hand[0].z + hand[5].z + hand[17].z) / 3,
-  }
-  // Palm size for adaptive thresholds — works at any distance from camera
   const palmSize = getDistance(hand[0], hand[9])
 
-  // A finger is extended when its tip is farther from wrist than its MCP base
-  // Use a low threshold (1.05) to catch partially extended fingers at any angle
+  // Finger is extended when tip-to-wrist distance is clearly larger than base-to-wrist
+  // Using 1.15 ratio — stricter to prevent hallucinations on curled fingers
   const isExtended = (tipIdx, baseIdx) => {
     const tipDist  = getDistance(hand[tipIdx], wrist)
     const baseDist = getDistance(hand[baseIdx], wrist)
-    return tipDist > baseDist * 1.05
+    return tipDist > baseDist * 1.15
   }
 
-  // Also check if fingertip is far from palm center (catches side views)
-  const isFarFromPalm = (tipIdx) => {
-    return getDistance(hand[tipIdx], palmCenter) > palmSize * 0.7
+  // Finger is curled when tip is closer to wrist than base (tip folds inward)
+  const isCurled = (tipIdx, baseIdx) => {
+    const tipDist  = getDistance(hand[tipIdx], wrist)
+    const baseDist = getDistance(hand[baseIdx], wrist)
+    return tipDist < baseDist * 1.0
   }
 
-  // A finger is curled when its tip is CLOSE to palm center
-  const isCurled = (tipIdx) => {
-    return getDistance(hand[tipIdx], palmCenter) < palmSize * 0.55
-  }
-
-  // Combined: finger is "up" if either ratio says extended OR tip is far from palm
-  const fingerUp = (tipIdx, baseIdx) => {
-    return isExtended(tipIdx, baseIdx) || isFarFromPalm(tipIdx)
-  }
-
-  // Thumb: compare tip(4) to IP joint(2) distance from wrist, plus
-  // check if thumb tip is far from index base (catches thumb sticking out sideways)
+  // Thumb: must be clearly extended — tip(4) much farther than knuckle(2)
+  // Use higher threshold (1.2) because thumb at rest still sticks out a bit
   const thumbTipDist  = getDistance(hand[4], wrist)
   const thumbBaseDist = getDistance(hand[2], wrist)
-  const thumbFarFromIndex = getDist2D(hand[4], hand[5]) > palmSize * 0.4
-  const thumbExtended = (thumbTipDist > thumbBaseDist * 1.05) || thumbFarFromIndex
+  const thumbExtended = thumbTipDist > thumbBaseDist * 1.2
 
   return {
     thumbExtended,
-    indexUp:  fingerUp(8, 5),
-    middleUp: fingerUp(12, 9),
-    ringUp:   fingerUp(16, 13),
-    pinkyUp:  fingerUp(20, 17),
-    // Curled states for COUGH detection (fist)
-    indexCurled:  isCurled(8),
-    middleCurled: isCurled(12),
-    ringCurled:   isCurled(16),
-    pinkyCurled:  isCurled(20),
-    // Raw data for confidence calc
+    indexUp:  isExtended(8, 5),
+    middleUp: isExtended(12, 9),
+    ringUp:   isExtended(16, 13),
+    pinkyUp:  isExtended(20, 17),
+    indexCurled:  isCurled(8, 5),
+    middleCurled: isCurled(12, 9),
+    ringCurled:   isCurled(16, 13),
+    pinkyCurled:  isCurled(20, 17),
     palmSize,
   }
 }
 
-// Track hand position over recent frames for motion-based detection (COUGH)
-const handPositionHistory = []
-const MAX_POSITION_HISTORY = 20
+// Track wrist Y over frames for COUGH tap detection
+const wristHistory = []
 
 function detectSign(allHandLandmarks) {
   if (!allHandLandmarks || allHandLandmarks.length === 0) {
-    handPositionHistory.length = 0
+    wristHistory.length = 0
     return null
   }
   const hand = allHandLandmarks[0]
   const f = getFingerStates(hand)
 
-  // Count how many fingers are up/down for cleaner logic
   const upCount = [f.indexUp, f.middleUp, f.ringUp, f.pinkyUp].filter(Boolean).length
   const curledCount = [f.indexCurled, f.middleCurled, f.ringCurled, f.pinkyCurled].filter(Boolean).length
 
-  // Track wrist Y position for COUGH tap detection
+  // ── Track wrist position for COUGH ──
   const wristY = hand[0].y
-  const knuckleY = (hand[5].y + hand[9].y + hand[13].y + hand[17].y) / 4
-  handPositionHistory.push({ wristY, knuckleY, time: Date.now() })
-  if (handPositionHistory.length > MAX_POSITION_HISTORY) handPositionHistory.shift()
+  wristHistory.push({ y: wristY, t: Date.now() })
+  if (wristHistory.length > 30) wristHistory.shift()
 
-  // ── COUGH: Closed fist (all curled) + tapping motion (hand moves down then up) ──
-  if (curledCount >= 3 && upCount <= 1 && !f.thumbExtended) {
-    // Check for tapping motion: wrist Y oscillates (goes up-down-up in recent frames)
-    if (handPositionHistory.length >= 8) {
-      const recent = handPositionHistory.slice(-8)
-      let dirChanges = 0
+  // ── COUGH: closed fist + tapping motion ──
+  // All 4 fingers curled (at least 3), no fingers extended, thumb state doesn't matter
+  const isFist = curledCount >= 3 && upCount === 0
+  if (isFist) {
+    // Check for tapping: count direction reversals in wrist Y over recent frames
+    if (wristHistory.length >= 10) {
+      const recent = wristHistory.slice(-12)
+      let reversals = 0
       for (let i = 2; i < recent.length; i++) {
-        const prev = recent[i - 1].wristY - recent[i - 2].wristY
-        const curr = recent[i].wristY - recent[i - 1].wristY
-        if ((prev > 0.005 && curr < -0.005) || (prev < -0.005 && curr > 0.005)) {
-          dirChanges++
+        const d1 = recent[i - 1].y - recent[i - 2].y
+        const d2 = recent[i].y - recent[i - 1].y
+        // Sign change with enough magnitude to be a real tap (not noise)
+        if ((d1 > 0.008 && d2 < -0.008) || (d1 < -0.008 && d2 > 0.008)) {
+          reversals++
         }
       }
-      // 2+ direction changes = tapping detected
-      if (dirChanges >= 2) {
-        return { sign: 'COUGH', odia: 'କାଶ', confidence: 0.88 }
+      if (reversals >= 2) {
+        return { sign: 'COUGH', odia: 'କାଶ', confidence: 0.90 }
       }
     }
-    // Even without tap motion, a tight fist with hand at chest level is COUGH
-    // Chest level = wrist Y roughly between 0.4 and 0.75 in normalized coords
-    if (wristY > 0.35 && wristY < 0.75 && curledCount >= 4) {
-      return { sign: 'COUGH', odia: 'କାଶ', confidence: 0.82 }
-    }
+    // Static fist at chest level (no tapping yet, but holding the position)
+    // Return null — don't match YES/NO for a closed fist, wait for taps
+    return null
   }
 
-  // ── Order: most fingers first → fewest fingers last ──
+  // ── Finger-count signs (most fingers → fewest) ──
 
-  // FEVER: all 4 fingers up (thumb doesn't matter)
   if (upCount === 4)
     return { sign: 'FEVER', odia: 'ଜ୍ୱର', confidence: 0.93 }
 
-  // HELP: 3 fingers up (index + middle + ring)
   if (upCount === 3 && f.indexUp && f.middleUp && f.ringUp)
     return { sign: 'HELP', odia: 'ସାହାଯ୍ୟ', confidence: 0.87 }
 
-  // HEADACHE: 2 fingers up (index + middle)
   if (upCount === 2 && f.indexUp && f.middleUp)
     return { sign: 'HEADACHE', odia: 'ମୁଣ୍ଡ ବ୍ୟଥା', confidence: 0.88 }
 
-  // DIARRHEA: 2 fingers up (middle + ring, NOT index)
   if (upCount === 2 && !f.indexUp && f.middleUp && f.ringUp)
     return { sign: 'DIARRHEA', odia: 'ତରଳ ଝାଡ଼ା', confidence: 0.85 }
 
-  // VOMITING: 2 fingers up (ring + pinky, NOT index/middle)
   if (upCount === 2 && !f.indexUp && !f.middleUp && f.ringUp && f.pinkyUp)
     return { sign: 'VOMITING', odia: 'ବାନ୍ତି', confidence: 0.86 }
 
-  // PAIN: only index up
   if (upCount === 1 && f.indexUp)
     return { sign: 'PAIN', odia: 'ବ୍ୟଥା', confidence: 0.90 }
 
-  // COUGH (static fallback): only pinky up
   if (upCount === 1 && f.pinkyUp)
     return { sign: 'COUGH', odia: 'କାଶ', confidence: 0.84 }
 
-  // YES: thumb up, all others down
+  // YES: thumb clearly sticking up, all 4 fingers down
   if (f.thumbExtended && upCount === 0)
     return { sign: 'YES', odia: 'ହଁ', confidence: 0.91 }
 
-  // NO: all fingers down, thumb also down (closed fist without tap)
-  if (!f.thumbExtended && upCount === 0 && curledCount < 3)
+  // NO: relaxed hand, nothing extended, not a tight fist
+  // (tight fist is handled above as COUGH-waiting)
+  if (!f.thumbExtended && upCount === 0 && curledCount <= 2)
     return { sign: 'NO', odia: 'ନା', confidence: 0.89 }
 
   return null
