@@ -41,10 +41,12 @@ export default function HomePage() {
   const debounceRef = useRef(null)
   const [isOnline, setIsOnline]         = useState(navigator.onLine)
 
-  // records state removed — now using patientResults only
+  // State declarations — all must be before any useEffect that references them
+  const [patientResults, setPatientResults] = useState([])
   const [loading, setLoading]           = useState(false)
   const [totalCount, setTotalCount]     = useState(0)
   const [showCount, setShowCount]       = useState(6)
+  const [dashError, setDashError]       = useState(null)
 
   // Today's counts per severity
   const [todayCounts, setTodayCounts]   = useState({ red: 0, yellow: 0, green: 0 })
@@ -58,26 +60,25 @@ export default function HomePage() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
   }, [])
 
-  // Fetch today's counts
+  // Fetch today's counts (runs after patientResults changes)
   useEffect(() => {
     async function fetchCounts() {
-      const since = todayStart()
-      const counts = { red: 0, yellow: 0, green: 0 }
-      for (const sev of ['red', 'yellow', 'green']) {
-        const { count } = await supabase
-          .from('triage_records')
-          .select('id', { count: 'exact', head: true })
-          .eq('severity', sev)
-          .gte('created_at', since)
-        counts[sev] = count || 0
-      }
-      setTodayCounts(counts)
+      try {
+        const since = todayStart()
+        const counts = { red: 0, yellow: 0, green: 0 }
+        for (const sev of ['red', 'yellow', 'green']) {
+          const { count } = await supabase
+            .from('triage_records')
+            .select('id', { count: 'exact', head: true })
+            .eq('severity', sev)
+            .gte('created_at', since)
+          counts[sev] = count || 0
+        }
+        setTodayCounts(counts)
+      } catch { /* non-critical, ignore */ }
     }
     fetchCounts()
-  }, [patientResults]) // refetch when patients change
-
-  // Always fetch grouped by patient from patients table
-  const [patientResults, setPatientResults] = useState([])
+  }, [patientResults])
 
   const fetchRecords = useCallback(async () => {
     setLoading(true)
@@ -160,6 +161,7 @@ export default function HomePage() {
       setShowCount(6)
     } catch (err) {
       console.error('fetchRecords error:', err)
+      setDashError(err?.message || 'Unknown error')
       setPatientResults([])
       setTotalCount(0)
     } finally {
@@ -301,6 +303,18 @@ export default function HomePage() {
         <div style={{ fontSize: '0.8125rem', color: '#6b7280', marginBottom: '0.75rem' }}>
           {loading ? 'Loading…' : `${totalCount} patient${totalCount !== 1 ? 's' : ''} found`}
         </div>
+
+        {/* Error state */}
+        {dashError && (
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
+            <div style={{ fontSize: '1rem', marginBottom: '0.75rem', fontFamily: "'Noto Sans Oriya', sans-serif" }}>ତ୍ରୁଟି ଘଟିଛି / Something went wrong</div>
+            <div style={{ fontSize: '0.8125rem', color: '#9ca3af', marginBottom: '1rem' }}>{dashError}</div>
+            <button onClick={() => { setDashError(null); fetchRecords() }}
+              style={{ minHeight: 44, padding: '0 1.5rem', background: TEAL, color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, cursor: 'pointer' }}>
+              ପୁନଃ ଚେଷ୍ଟା / Retry
+            </button>
+          </div>
+        )}
 
         {/* Skeleton */}
         {loading && patientResults.length === 0 && (
