@@ -405,8 +405,6 @@ export default function ISLPage() {
   const handsRef   = useRef(null)
   const cameraRef  = useRef(null)
   const frameBuffer     = useRef([])
-  const lastAddedSign   = useRef(null)
-  const lastAddedTime   = useRef(0)
   const flashTimeout    = useRef(null)
 
   const mountedRef = useRef(true)
@@ -431,18 +429,18 @@ export default function ISLPage() {
   const onResults = useCallback((results) => {
     if (!mountedRef.current) return
     const canvas = canvasRef.current
-    const video  = videoRef.current
-    if (!canvas || !video) return
-    canvas.width  = video.videoWidth
-    canvas.height = video.videoHeight
+    if (!canvas) return
     const ctx = canvas.getContext('2d')
+
+    ctx.save()
     ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height)
 
     if (results.multiHandLandmarks?.length > 0) {
       if (window.drawConnectors && window.drawLandmarks && window.HAND_CONNECTIONS) {
         for (const lm of results.multiHandLandmarks) {
-          window.drawConnectors(ctx, lm, window.HAND_CONNECTIONS, { color: '#00FF88', lineWidth: 2 })
-          window.drawLandmarks(ctx, lm, { color: '#FF4444', lineWidth: 1, radius: 4 })
+          window.drawConnectors(ctx, lm, window.HAND_CONNECTIONS, { color: '#00FF00', lineWidth: 2 })
+          window.drawLandmarks(ctx, lm, { color: '#FF0000', lineWidth: 1, radius: 3 })
         }
       }
 
@@ -468,33 +466,32 @@ export default function ISLPage() {
       if (allSame) {
         const now = Date.now()
         const signName = buf[0]
-        const isSameSign = signName === lastAddedSign.current
-        const enoughTime = now - lastAddedTime.current > 1500
 
-        if (!isSameSign || enoughTime) {
-          lastAddedSign.current = signName
-          lastAddedTime.current = now
-
-          setDetectedSymptoms(prev => [...prev, {
+        setDetectedSymptoms(prev => {
+          const alreadyAdded = prev.some(s => s.sign === signName)
+          if (alreadyAdded) return prev
+          // Flash green only on new addition
+          setFlashSign(signName)
+          clearTimeout(flashTimeout.current)
+          flashTimeout.current = setTimeout(() => setFlashSign(null), 800)
+          return [...prev, {
             id: now,
             sign: signName,
             odia: result.odia,
             confidence: result.confidence,
             time: now,
-          }])
+          }]
+        })
 
-          // Flash green
-          setFlashSign(signName)
-          clearTimeout(flashTimeout.current)
-          flashTimeout.current = setTimeout(() => setFlashSign(null), 800)
-          frameBuffer.current = []
-        }
+        frameBuffer.current = []
       }
     } else {
       frameBuffer.current = []
       setCurrentSign(null)
       setFrameProgress(0)
     }
+
+    ctx.restore()
   }, [])
 
   async function startCamera() {
@@ -511,7 +508,14 @@ export default function ISLPage() {
       hands.onResults(onResults)
       handsRef.current = hands
       const camera = new window.Camera(videoRef.current, {
-        onFrame: async () => { await hands.send({ image: videoRef.current }) },
+        onFrame: async () => {
+          const video = videoRef.current
+          const canvas = canvasRef.current
+          if (!video || !canvas) return
+          canvas.width = video.videoWidth
+          canvas.height = video.videoHeight
+          await hands.send({ image: video })
+        },
         width: 320, height: 240,
       })
       camera.start()
@@ -610,18 +614,30 @@ export default function ISLPage() {
 
         {/* Camera */}
         <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e5e7eb', overflow: 'hidden', marginBottom: '1rem' }}>
-          <div style={{ position: 'relative', background: '#111', minHeight: cameraOn ? 'auto' : 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <video ref={videoRef} style={{ display: cameraOn ? 'block' : 'none', width: '100%', maxHeight: 340, objectFit: 'cover' }} playsInline muted/>
-            <canvas ref={canvasRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: cameraOn ? 'block' : 'none', pointerEvents: 'none' }}/>
-            {/* Live overlay label */}
-            {cameraOn && currentSign && (
-              <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.72)', color: '#fff', borderRadius: 99, padding: '0.3rem 1.1rem', fontSize: '0.9rem', fontWeight: 700, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span>{currentSign.sign}</span>
-                <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8rem', opacity: 0.85 }}>{currentSign.odia}</span>
-                <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>{Math.round(currentSign.confidence * 100)}%</span>
+          <div style={{ background: '#111', minHeight: cameraOn ? 'auto' : 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {cameraOn ? (
+              <div style={{ position: 'relative', width: '100%', maxWidth: '640px', margin: '0 auto' }}>
+                <video
+                  ref={videoRef}
+                  style={{ width: '100%', height: 'auto', display: 'block', transform: 'scaleX(-1)' }}
+                  autoPlay
+                  muted
+                  playsInline
+                />
+                <canvas
+                  ref={canvasRef}
+                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', transform: 'scaleX(-1)', pointerEvents: 'none' }}
+                />
+                {/* Live overlay label */}
+                {currentSign && (
+                  <div style={{ position: 'absolute', bottom: 10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,0.72)', color: '#fff', borderRadius: 99, padding: '0.3rem 1.1rem', fontSize: '0.9rem', fontWeight: 700, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>{currentSign.sign}</span>
+                    <span style={{ fontFamily: "'Noto Sans Oriya', sans-serif", fontSize: '0.8rem', opacity: 0.85 }}>{currentSign.odia}</span>
+                    <span style={{ fontSize: '0.7rem', opacity: 0.7 }}>{Math.round(currentSign.confidence * 100)}%</span>
+                  </div>
+                )}
               </div>
-            )}
-            {!cameraOn && (
+            ) : (
               <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem' }}>
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ marginBottom: 8, opacity: 0.4 }}>
                   <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
